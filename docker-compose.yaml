@@ -21,6 +21,12 @@ x-airflow-common: &airflow-common
     PYTHONPATH: /opt/airflow
     DATABASE_URL: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}"
     SQL_DIRECTORY: /opt/airflow/database
+    # Historical Stage 1 settings; an empty coverage date defaults to Jan 1 UTC this year.
+    KLINE_SYMBOLS: ${KLINE_SYMBOLS:-BTCUSDT}
+    KLINE_INTERVALS: ${KLINE_INTERVALS:-1m}
+    KLINE_COVERAGE_START_DATE: ${KLINE_COVERAGE_START_DATE:-}
+    # Historical PySpark runs locally with two worker threads inside Airflow.
+    SPARK_MASTER_URL: "${SPARK_MASTER_URL:-local[2]}"
     # Airflow's Kafka event trigger uses this connection on the Compose network.
     AIRFLOW_CONN_KAFKA_DEFAULT: '{"conn_type":"kafka","extra":{"bootstrap.servers":"kafka:29092","group.id":"airflow-closed-kline-watcher","auto.offset.reset":"latest"}}'
   volumes: &airflow-common-volumes
