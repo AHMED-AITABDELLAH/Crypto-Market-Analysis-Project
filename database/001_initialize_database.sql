@@ -58,5 +58,6 @@ CREATE TABLE IF NOT EXISTS silver.candles (
 --     a TEXT batch_id, and ingestion timestamp. Enforce idempotency on the
 --     candle identity and index batch_id for the batch ETL query.
 --   * bronze.historical_ingestion_batches: TEXT batch_id, requested coverage,
---     status, timestamps, and processed-row count for retry/recovery tracking.
+--     status, timestamps, Silver candle count, and invalid-row count for
+--     retry/recovery tracking and visibility into skipped Bronze records.
 -- The database teammate owns these table definitions; this comment is not SQL.

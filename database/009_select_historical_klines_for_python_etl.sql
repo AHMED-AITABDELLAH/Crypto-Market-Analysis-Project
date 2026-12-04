@@ -11,7 +11,8 @@
 --   symbol, interval, open_time, payload
 --
 -- Keep payload as JSONB so psycopg decodes the original REST array for Python
--- validation. Filter on batch_id and order by the candle identity. The
--- historical Bronze table should have an index on batch_id for this read.
+-- validation. Filter only on batch_id and order by the candle identity; do
+-- not filter malformed payloads, because the Python task logs and counts them.
+-- The historical Bronze table should have an index on batch_id for this read.
 -- The task compares the streamed row count with the fetch task's raw_candle_count
 -- and fails if a non-empty batch returns zero rows or an incomplete result.

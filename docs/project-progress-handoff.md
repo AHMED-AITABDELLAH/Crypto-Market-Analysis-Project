@@ -1,6 +1,6 @@
 # Crypto Market Analysis — Project Progress Handoff
 
-**Snapshot date:** 2026-12-01  
+**Snapshot date:** 2026-12-04  
 **Current branch:** `feature/Historical-worflow`
 
 This document records the project direction, verified work, current implementation, and remaining work. It is a handoff snapshot: historical ingestion is **not yet runnable end to end** because its SQL files are still TODOs and the historical database tables have not been implemented by the database teammate.
@@ -74,8 +74,8 @@ The package is `scripts/historical_kline_ingestion/`. Its tasks are:
 | 1 | `task_01_prepare_execution_context.py` / `prepare_historical_execution_context` | Load configuration, calculate the latest eligible closed candle, and query the earliest/latest/count coverage in Silver for each configured pair. It reports initialization when coverage does not begin at the configured start, including when recent real-time rows already exist. It does not find internal gaps. |
 | 2 | `task_02_find_missing_ranges.py` / `find_missing_ranges` | Ask the database for compact contiguous missing time ranges and return them as an Airflow-friendly list rather than a long vector of minute timestamps. |
 | 3 | `task_03_fetch_klines_to_bronze.py` / `fetch_klines_to_bronze` | Fetch missing ranges from Binance REST in pages of up to 1,000 Klines and store each original response array in the historical Bronze table with batch metadata. It retries transient HTTP/network failures. |
-| 4 | `task_04_etl_bronze_batch_to_silver.py` / `etl_bronze_batch_to_silver` | Stream only the historical batch from PostgreSQL with a server-side cursor, parse and validate REST arrays in Python, then upsert candles into Silver in bounded batches. |
-| 5 | `task_05_mark_batch_complete.py` / `mark_batch_complete` | Mark the historical batch complete only after the Python Silver upsert succeeds. |
+| 4 | `task_04_etl_bronze_batch_to_silver.py` / `etl_bronze_batch_to_silver` | Stream only the historical batch from PostgreSQL with a server-side cursor; log and skip invalid candle rows, then upsert valid candles into Silver in bounded batches and one transaction. Database errors retry; invalid candles do not consume retries. |
+| 5 | `task_05_mark_batch_complete.py` / `mark_batch_complete` | Mark the historical batch complete after the Python Silver transaction succeeds, even when invalid rows were skipped (including when all rows were skipped). Record both Silver and skipped-row counts. Transient database errors retry three times; the SQL update must be safe to repeat. |
 
 `scripts/historical_kline_ingestion/database.py` reuses the established database connection and SQL-file path. It raises an explicit error if a task tries to use a SQL file that still contains only TODO comments.
 
@@ -89,9 +89,9 @@ All new numbered historical SQL files contain TODO comments only:
 | `006_find_missing_kline_ranges.sql` | Find missing closed candles in Silver and return inclusive contiguous ranges, not one row per missing minute. |
 | `007_create_historical_batch.sql` | Create/retrieve a batch idempotently and return its ID. |
 | `008_insert_historical_klines.sql` | Store one original REST Kline JSONB array idempotently in the separate historical Bronze table; retries associate the record with the active batch. |
-| `009_select_historical_klines_for_python_etl.sql` | Select the batch's raw Kline rows in deterministic order for bounded Python streaming. |
+| `009_select_historical_klines_for_python_etl.sql` | Select every raw Kline row in the batch, including invalid payloads, in deterministic order for bounded Python streaming. |
 | `010_upsert_historical_candles_to_silver.sql` | Upsert Python-transformed candles into the existing Silver key. |
-| `011_mark_historical_batch_complete.sql` | Mark exactly one batch complete and report the update count. |
+| `011_mark_historical_batch_complete.sql` | Mark exactly one batch complete, record the Silver and skipped-invalid counts, and report the update count. |
 
 The historical table definitions are recorded as TODOs in the existing initializer. The database teammate should also account for the fact that PostgreSQL's Docker entrypoint runs initializer files only when the data volume is first created. Updating the initializer alone will **not** add tables to an already initialized `postgres_data` volume; the database teammate will need to apply the schema changes to that database as well.
 
@@ -99,7 +99,7 @@ The historical table definitions are recorded as TODOs in the existing initializ
 
 The current Compose stack defines Kafka, PostgreSQL, the Binance WebSocket producer, and Airflow's init, API server, scheduler, DAG processor, and Triggerer services. It uses Airflow `LocalExecutor`, so Redis is not part of the stack. Compose readiness checks hold the producer until Kafka, the Kafka watcher, and the scheduler are healthy.
 
-Historical ETL runs in Python inside the Airflow task container. It reads the historical batch with a named PostgreSQL cursor and fetches 1,000 rows at a time, then writes validated Silver rows in batches of 500 within one transaction. The transaction commits only after every row and the expected row count pass validation, so failures roll back the entire Silver batch. This bounds application memory for the expected roughly 400,000 candles without adding Spark, PySpark, Java, or a JDBC driver to the stack. The database team's SQL implementation and the historical table definitions are still required before the workflow can run.
+Historical ETL runs in Python inside the Airflow task container. It reads the historical batch with a named PostgreSQL cursor and fetches 1,000 rows at a time, then writes valid Silver rows in batches of 500 within one transaction. Invalid rows are logged and skipped; the task records their count and continues. The transaction commits after all rows are examined and the fetched-row count matches ingestion, so database failures roll back the entire Silver write. This bounds application memory for the expected roughly 400,000 candles without adding Spark, PySpark, Java, or a JDBC driver to the stack. The database team's SQL implementation and the historical table definitions are still required before the workflow can run.
 
 ## Kafka and persistence notes
 
@@ -114,7 +114,7 @@ A syntax-only AST parse of the seven Python files in `scripts/historical_kline_i
 
 The code review found a correctness issue in `task_03_fetch_klines_to_bronze.py`: previously, any non-empty Binance response could make a missing range appear fetched. The task now checks that each returned candle open time exactly matches the next expected minute, rejects misaligned ranges, and fails if the API response ends before the requested range is complete. This completeness check currently supports **1-minute intervals only**, matching the project's current BTCUSDT configuration; other intervals are rejected explicitly.
 
-The task parameter and result shapes match the SQL TODO contracts. The contracts call out implementation details the database teammate needs: index `batch_id` for the Python ETL batch read; missing-range endpoints must be aligned, contiguous 1-minute candle opens; and batch completion must update exactly one row because the task checks the driver's affected-row count. The Python ETL uses server-side cursor reads and bounded Silver write batches within one all-or-nothing transaction. No end-to-end workflow test has run because the SQL is still TODO-only.
+The task parameter and result shapes match the SQL TODO contracts. The contracts call out implementation details the database teammate needs: index `batch_id` for the Python ETL batch read; return every batch row, including invalid payloads, so the task can log and count skipped rows; missing-range endpoints must be aligned, contiguous 1-minute candle opens; and batch completion must update exactly one row because the task checks the driver's affected-row count. Batch completion records both the Silver count and invalid-row count, and must mark the batch complete when the ETL task succeeds even if the invalid-row count is nonzero. Skipped payloads remain in Bronze; their candles remain absent from Silver and can be detected by a later recovery run. The Python ETL uses server-side cursor reads and bounded Silver write batches within one all-or-nothing transaction. The invalid-row handling and batch-completion changes have not yet been tested; no end-to-end workflow test has run because the SQL is still TODO-only.
 
 ## Next work, in order
 
