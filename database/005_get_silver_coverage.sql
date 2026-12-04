@@ -1,0 +1,16 @@
+-- TODO for the database teammate:
+-- Inspect silver.candles for the requested symbol/interval and configured range.
+-- Keep this query read-only. The task supplies:
+--   symbol         - one configured Binance symbol
+--   interval       - one configured Kline interval
+--   coverage_start - inclusive UTC coverage start
+--   target_end     - latest eligible closed-candle open time, inclusive
+--
+-- Return exactly one row, including when the range has no rows, with these
+-- columns in order:
+--   symbol, interval, earliest_open_time, latest_open_time, candle_count
+--
+-- earliest_open_time and latest_open_time must describe closed Silver candles
+-- inside [coverage_start, target_end]. Use NULL timestamps and a zero count
+-- when no candle exists in that range. This is a coverage summary only; do not
+-- detect internal gaps here. Stage 2 owns exact missing-range detection.

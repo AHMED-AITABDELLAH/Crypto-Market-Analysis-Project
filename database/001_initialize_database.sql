@@ -49,3 +49,14 @@ CREATE TABLE IF NOT EXISTS silver.candles (
 );
 
 -- we can add tables for gold schema later, for example, aggregated metrics or analytics results.
+
+-- TODO for the database teammate:
+-- Add the historical-only Bronze tables here, while keeping the existing
+-- bronze.raw_market_events table dedicated to real-time Kafka records:
+--   * bronze.raw_historical_klines: one original Binance REST Kline array per
+--     row in a JSONB payload, source identity (symbol, interval, open_time),
+--     a TEXT batch_id, and ingestion timestamp. Enforce idempotency on the
+--     candle identity and index batch_id for the batch ETL query.
+--   * bronze.historical_ingestion_batches: TEXT batch_id, requested coverage,
+--     status, timestamps, and processed-row count for retry/recovery tracking.
+-- The database teammate owns these table definitions; this comment is not SQL.

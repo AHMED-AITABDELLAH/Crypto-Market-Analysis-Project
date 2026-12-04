@@ -1,0 +1,11 @@
+-- TODO for the database teammate:
+-- Mark exactly one bronze.historical_ingestion_batches row completed after
+-- the Python ETL task has successfully written that batch's transformed candles
+-- to Silver.
+--
+-- Expected named parameters:
+--   batch_id, completed_at, silver_candle_count
+--
+-- Update exactly one batch row. The task checks the database driver's
+-- affected-row count (cursor.rowcount) and fails unless it equals 1; no
+-- separate RETURNING result set is needed.

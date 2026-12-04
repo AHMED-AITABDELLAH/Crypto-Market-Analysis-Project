@@ -1,0 +1,17 @@
+-- TODO for the database teammate:
+-- Find missing closed-candle open times in silver.candles for one requested
+-- symbol/interval between coverage_start and target_end, inclusive.
+-- The first project configuration is BTCUSDT at 1m. Return contiguous missing
+-- minutes as compact ranges rather than one output row per missing timestamp.
+--
+-- Expected query parameters:
+--   symbol, interval, coverage_start, target_end
+--
+-- Return zero or more rows with columns, in this order:
+--   symbol, interval, missing_start, missing_end
+-- Both range endpoints are inclusive UTC candle open times. Treat a candle as
+-- present only when the matching Silver row is closed. Do not read or write
+-- either Bronze table in this gap query.
+-- For the current 1m scope, return only minute-aligned candle open times and
+-- contiguous ranges. Every expected minute within a returned range must be
+-- absent from Silver; task 3 verifies that REST returns the full sequence.

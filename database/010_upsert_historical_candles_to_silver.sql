@@ -1,0 +1,8 @@
+-- TODO for the database teammate:
+-- Insert one validated, transformed historical candle into silver.candles.
+-- Use the existing Silver key (symbol, interval, open_time) so REST backfills
+-- safely overlap with candles already written by the real-time workflow.
+-- Keep the named parameter contract aligned with database/004_upsert_silver_candle.sql:
+--   symbol, interval, open_time, close_time, open_price, high_price,
+--   low_price, close_price, volume, is_closed
+-- The historical Python ETL task submits these parameter mappings in batches.
