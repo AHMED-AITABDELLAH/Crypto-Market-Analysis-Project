@@ -1,16 +1,6 @@
--- TODO for the database teammate:
--- Mark exactly one bronze.historical_ingestion_batches row completed after
--- the Python ETL task has successfully written that batch's transformed candles
--- to Silver.
---
--- Expected named parameters:
---   batch_id, completed_at, silver_candle_count, invalid_candle_count
---
--- Update exactly one batch row and make the update safe to repeat with the same
--- batch_id and counts. A retry after the update already committed must still
--- affect that row and leave the batch complete. The task checks the database
--- driver's affected-row count (cursor.rowcount) and fails unless it equals 1;
--- no separate RETURNING result set is needed. Store both counts so skipped
--- invalid Bronze rows remain visible in the historical batch tracking record.
--- Mark the batch complete whenever the ETL task succeeds, even when
--- invalid_candle_count is greater than zero or all input candles were skipped.
+UPDATE bronze.historical_ingestion_batches
+SET status = 'completed',
+    completed_at = %(completed_at)s,
+    silver_candle_count = %(silver_candle_count)s,
+    invalid_candle_count = %(invalid_candle_count)s
+WHERE batch_id = %(batch_id)s;

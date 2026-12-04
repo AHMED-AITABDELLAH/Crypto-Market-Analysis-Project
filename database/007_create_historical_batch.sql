@@ -1,14 +1,10 @@
--- TODO for the database teammate:
--- Create or retrieve one historical batch row in
--- bronze.historical_ingestion_batches. Make the operation safe to retry with
--- the supplied batch_id and return that batch_id.
---
--- Expected named parameters:
---   batch_id, execution_mode, coverage_start, target_end, created_at
---
--- batch_id is supplied by Python as a UUID-formatted string and should be
--- stored/compared as TEXT to match the task and historical Bronze rows.
--- Return exactly one row with the batch_id, including for an idempotent retry.
---
--- The batch row represents one Airflow historical run. It is pending until
--- the Python ETL task has successfully upserted its raw candles into Silver.
+INSERT INTO bronze.historical_ingestion_batches (
+    batch_id, execution_mode, coverage_start, target_end, created_at
+)
+VALUES (
+    %(batch_id)s, %(execution_mode)s, %(coverage_start)s,
+    %(target_end)s, %(created_at)s
+)
+ON CONFLICT (batch_id)
+DO UPDATE SET batch_id = EXCLUDED.batch_id
+RETURNING batch_id;

@@ -28,6 +28,40 @@ CREATE INDEX IF NOT EXISTS idx_raw_market_events_symbol_event_time
 CREATE INDEX IF NOT EXISTS idx_raw_market_events_ingestion_time
     ON bronze.raw_market_events (ingestion_time);
 
+-- Historical REST candles use their candle identity instead of Kafka
+-- coordinates. Keeping them in a separate table preserves the real-time
+-- landing table's Kafka-specific uniqueness contract.
+CREATE TABLE IF NOT EXISTS bronze.historical_ingestion_batches (
+    batch_id TEXT PRIMARY KEY,
+    execution_mode TEXT NOT NULL,
+    coverage_start TIMESTAMPTZ NOT NULL,
+    target_end TIMESTAMPTZ NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'completed')),
+    created_at TIMESTAMPTZ NOT NULL,
+    completed_at TIMESTAMPTZ,
+    silver_candle_count INTEGER NOT NULL DEFAULT 0 CHECK (silver_candle_count >= 0),
+    invalid_candle_count INTEGER NOT NULL DEFAULT 0 CHECK (invalid_candle_count >= 0),
+    CONSTRAINT ck_historical_batch_coverage CHECK (target_end >= coverage_start),
+    CONSTRAINT ck_historical_batch_completion CHECK (
+        (status = 'pending' AND completed_at IS NULL)
+        OR (status = 'completed' AND completed_at IS NOT NULL)
+    )
+);
+
+CREATE TABLE IF NOT EXISTS bronze.raw_historical_klines (
+    symbol TEXT NOT NULL,
+    interval TEXT NOT NULL,
+    open_time TIMESTAMPTZ NOT NULL,
+    batch_id TEXT NOT NULL REFERENCES bronze.historical_ingestion_batches(batch_id),
+    payload JSONB NOT NULL,
+    ingestion_time TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (symbol, interval, open_time)
+);
+
+CREATE INDEX IF NOT EXISTS idx_raw_historical_klines_batch_id
+    ON bronze.raw_historical_klines (batch_id, symbol, interval, open_time);
+
 -- Silver: normalized Binance candles. Unconstrained NUMERIC preserves the
 -- exact decimal strings received from Binance without imposing scale limits.
 -- CHECK constraints reject impossible values (non-positive prices, negative
@@ -49,15 +83,3 @@ CREATE TABLE IF NOT EXISTS silver.candles (
 );
 
 -- we can add tables for gold schema later, for example, aggregated metrics or analytics results.
-
--- TODO for the database teammate:
--- Add the historical-only Bronze tables here, while keeping the existing
--- bronze.raw_market_events table dedicated to real-time Kafka records:
---   * bronze.raw_historical_klines: one original Binance REST Kline array per
---     row in a JSONB payload, source identity (symbol, interval, open_time),
---     a TEXT batch_id, and ingestion timestamp. Enforce idempotency on the
---     candle identity and index batch_id for the batch ETL query.
---   * bronze.historical_ingestion_batches: TEXT batch_id, requested coverage,
---     status, timestamps, Silver candle count, and invalid-row count for
---     retry/recovery tracking and visibility into skipped Bronze records.
--- The database teammate owns these table definitions; this comment is not SQL.

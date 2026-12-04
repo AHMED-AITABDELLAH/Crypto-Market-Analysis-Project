@@ -1,15 +1,12 @@
--- TODO for the database teammate:
--- Store one original Binance REST Kline array in the separate
--- bronze.raw_historical_klines table. Do not insert historical records into
--- bronze.raw_market_events; that table remains the real-time Kafka landing
--- table and its SQL is unchanged.
---
--- Expected named parameters:
---   batch_id, symbol, interval, open_time, payload, ingestion_time
---
--- Preserve payload as JSONB. Make inserts idempotent by candle identity
--- (symbol, interval, open_time); on retry, associate the row with the current
--- batch so the Python ETL task can process it. The ingestion task submits each
--- API page with executemany and counts fetched records; it does not consume
--- returned rows. Keep batch_id as TEXT to match the batch table and task
--- parameter. The historical table does not require Kafka metadata.
+INSERT INTO bronze.raw_historical_klines (
+    batch_id, symbol, interval, open_time, payload, ingestion_time
+)
+VALUES (
+    %(batch_id)s, %(symbol)s, %(interval)s, %(open_time)s,
+    %(payload)s, %(ingestion_time)s
+)
+ON CONFLICT (symbol, interval, open_time)
+DO UPDATE SET
+    batch_id = EXCLUDED.batch_id,
+    payload = EXCLUDED.payload,
+    ingestion_time = EXCLUDED.ingestion_time;

@@ -1,18 +1,4 @@
--- TODO for the database teammate:
--- Stream the original Kline rows for one historical batch from
--- bronze.raw_historical_klines. The Python ETL task uses a named PostgreSQL
--- cursor and fetches bounded chunks, so this query must remain a SELECT and
--- return rows in a deterministic order without aggregating the batch.
---
--- Expected named parameter:
---   batch_id
---
--- Return one row per raw Kline with columns, in this order:
---   symbol, interval, open_time, payload
---
--- Keep payload as JSONB so psycopg decodes the original REST array for Python
--- validation. Filter only on batch_id and order by the candle identity; do
--- not filter malformed payloads, because the Python task logs and counts them.
--- The historical Bronze table should have an index on batch_id for this read.
--- The task compares the streamed row count with the fetch task's raw_candle_count
--- and fails if a non-empty batch returns zero rows or an incomplete result.
+SELECT symbol, interval, open_time, payload
+FROM bronze.raw_historical_klines
+WHERE batch_id = %(batch_id)s
+ORDER BY symbol, interval, open_time;
