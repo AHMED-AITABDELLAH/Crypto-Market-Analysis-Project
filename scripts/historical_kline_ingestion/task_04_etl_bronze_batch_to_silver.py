@@ -13,7 +13,7 @@ from .database import connect_to_project_database, read_required_sql
 logger = logging.getLogger(__name__)
 
 # Stream from PostgreSQL in bounded chunks instead of loading the full batch
-# into Airflow's memory. Keep Silver writes similarly bounded.
+# into Airflow's memory. Writes are batched, but committed once per full batch.
 READ_BATCH_SIZE = 1_000
 WRITE_BATCH_SIZE = 500
 
@@ -98,9 +98,10 @@ def etl_bronze_batch_to_silver(batch_context):
     """Stream, validate, and idempotently upsert one historical Bronze batch.
 
     A named PostgreSQL cursor fetches bounded pages, while a separate
-    connection writes valid candles to Silver in bounded batches. If a task
-    fails partway through, the pending Bronze batch can be retried safely
-    because Silver is keyed by (symbol, interval, open_time).
+    connection writes valid candles to Silver in bounded batches inside one
+    transaction. The task commits only after every row has been validated and
+    written, so a failure rolls back the entire Silver batch. Retrying remains
+    safe because Silver is keyed by (symbol, interval, open_time).
     """
     batch_id = batch_context.get("batch_id")
     if not batch_id:
@@ -134,12 +135,10 @@ def etl_bronze_batch_to_silver(batch_context):
 
                         if len(pending) == WRITE_BATCH_SIZE:
                             writer.executemany(upsert_sql, pending)
-                            target_database.commit()
                             pending.clear()
 
                 if pending:
                     writer.executemany(upsert_sql, pending)
-                    target_database.commit()
                     pending.clear()
 
         # Finish the read transaction after the server-side cursor is closed.
@@ -153,6 +152,9 @@ def etl_bronze_batch_to_silver(batch_context):
                 f"Historical batch {batch_id} contains {processed_count} Bronze row(s), "
                 f"but ingestion reported {expected_raw_count}."
             )
+        # This is the only commit for the Silver transaction. Any parsing,
+        # validation, write, or row-count failure above leaves no partial batch.
+        target_database.commit()
     except Exception:
         target_database.rollback()
         source_database.rollback()
