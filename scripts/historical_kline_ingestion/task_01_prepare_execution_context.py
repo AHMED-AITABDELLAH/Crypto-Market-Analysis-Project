@@ -44,9 +44,12 @@ def _comma_separated_setting(name, default):
     return values
 
 
-def _coverage_start_date():
-    """Use the configured date, or January 1 of the current UTC year."""
-    configured = os.environ.get("KLINE_COVERAGE_START_DATE", "").strip()
+def _coverage_start_date(override=None):
+    """Use an explicit task override, configured date, or January 1 UTC."""
+    if override is None:
+        configured = os.environ.get("KLINE_COVERAGE_START_DATE", "").strip()
+    else:
+        configured = str(override).strip()
     if not configured:
         return date(datetime.now(timezone.utc).year, 1, 1)
     try:
@@ -95,7 +98,7 @@ def _to_utc(value, field_name):
 
 
 @task
-def prepare_historical_execution_context():
+def prepare_historical_execution_context(coverage_start_override=None):
     """Load settings and summarize Silver coverage for every configured pair.
 
     The task does not find internal gaps. The next task handles that. The
@@ -107,7 +110,10 @@ def prepare_historical_execution_context():
     if unsupported:
         raise ValueError("Unsupported Kline intervals: " + ", ".join(unsupported))
 
-    coverage_date = _coverage_start_date()
+    # The test DAG can pass a fixed coverage date without changing the
+    # environment used by other historical runs. The mode still comes from
+    # the database coverage query below.
+    coverage_date = _coverage_start_date(coverage_start_override)
     coverage_start = datetime.combine(
         coverage_date, time.min, tzinfo=timezone.utc
     )

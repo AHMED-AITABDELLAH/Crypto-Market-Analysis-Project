@@ -1,9 +1,9 @@
 # Crypto Market Analysis — Project Progress Handoff
 
-**Snapshot date:** 2026-12-04  
+**Snapshot date:** 2026-12-05  
 **Current branch:** `feature/Historical-worflow`
 
-This document records the project direction, verified work, current implementation, and remaining work. It is a handoff snapshot: historical ingestion is **not yet runnable end to end** because its SQL files are still TODOs and the historical database tables have not been implemented by the database teammate.
+This document records the project direction, verified work, current implementation, and remaining work. Historical ingestion (`005`–`011` SQL scripts and historical Bronze tables) is now **implemented and verified end-to-end** via the manual November 2026 test DAG.
 
 ## Project goal and working agreements
 
@@ -13,17 +13,18 @@ The project analyzes Binance Spot market data, starting with **BTCUSDT 1-minute 
 
 1. **Kafka connectivity:** the Python Kafka producer and consumer were implemented and successfully exchanged JSON messages. The topic `market.raw.spot.klines` was created in the local Kafka broker.
 2. **Live market source:** the Binance WebSocket client was tested independently, then connected to the Kafka producer. The consumer received actual BTCUSDT Kline JSON, including both forming updates (`x=false`) and closed candles (`x=true`).
-3. **Database foundation:** PostgreSQL schemas and the Bronze/Silver candle tables were initialized. Bronze stores the original event and Kafka coordinates; Silver stores normalized candles with an idempotent candle key.
-4. **Event-driven real-time orchestration:** Airflow's Kafka watcher was integrated with the existing real-time task flow. Compose health checks and service dependencies were adjusted so the producer waits for the Kafka watcher and scheduler. Warm `stop`/`up` restarts were observed to start faster than removing and recreating the whole stack with `down`.
-5. **Historical architecture:** historical recovery was separated from the live path. The team agreed on a historical-only Bronze table and batch tracking. Historical ingestion and Bronze-to-Silver ETL use Python; the task scripts and SQL TODO contracts are present, but the historical tables and SQL are not implemented yet.
-6. **Current review state:** a syntax-only check passed for all seven Python files in the historical package after the REST range-completeness fix.
+3. **Database foundation:** PostgreSQL schemas and the Bronze/Silver candle tables were initialized. Bronze stores original events; Silver stores normalized candles with an idempotent candle key.
+4. **Event-driven real-time orchestration:** Airflow's Kafka watcher was integrated with the existing real-time task flow. Compose health checks and service dependencies were adjusted so the producer waits for the Kafka watcher and scheduler. Warm `stop`/`up` restarts start faster than removing and recreating the whole stack with `down`.
+5. **Historical architecture & SQL implementation:** historical recovery was separated from the live path using `bronze.raw_historical_klines` and `bronze.historical_ingestion_batches`. All five Python tasks under `scripts/historical_kline_ingestion/` and SQL scripts `005`–`011` were implemented, along with the manual test DAG [test_historical_kline_dag.py](../airflow/dags/test_historical_kline_dag.py).
+6. **End-to-end verification (2026-12-05):** after applying the new historical Bronze tables to the existing `postgres_data` volume (resolving the 2026-12-04 `UndefinedTable` failure), `test_historical_kline_backfill` succeeded end-to-end in both `initialization` mode (`49,691` candles backfilled across 22 gap ranges) and `recovery` mode (`19` then `2` incremental candles). A full `silver.candles` audit confirmed `50,052` continuous `BTCUSDT 1m` closed candles (`2026-11-01 00:00:00Z` to `2026-12-05 18:11:00Z`) with `0` gaps, `0` duplicates, and `0` Bronze/Silver mismatches.
+7. **Automatic database initialization on startup (2026-12-05 / 2026-12-06):** updated the existing `airflow-init` step in [docker-compose.yaml](../docker-compose.yaml) to execute [001_initialize_database.sql](../database/001_initialize_database.sql) via `psycopg` (`DATABASE_URL`) before `airflow db migrate` on every `docker compose up`, without adding an extra service. During active development, new tables (e.g., Gold layer tables) are added directly to [001_initialize_database.sql](../database/001_initialize_database.sql) with `CREATE ... IF NOT EXISTS`; versioned migrations can be introduced later if existing tables need structural modifications.
 
 Agreed working boundaries:
 
-- The existing real-time WebSocket/Kafka/Airflow workflow stays as it is while historical work is added.
+- The existing real-time WebSocket/Kafka/Airflow workflow stays as it is while historical work is verified.
 - Historical ingestion is a separate workflow. Python fetches Binance REST Klines, and Python streams, validates, and upserts historical Bronze rows into Silver in bounded batches. Spark/PySpark are not used.
-- Airflow owns orchestration. Task functions live under root-level `scripts/`, grouped by workflow. The historical DAG is out of scope for this work and has not been created or changed here.
-- The database teammate owns SQL implementation. New historical SQL files contain TODO comments only; Python tasks load SQL from files and do not contain SQL query text.
+- Airflow owns orchestration. Task functions live under root-level `scripts/`, grouped by workflow. A manually triggered historical test DAG calls the five task scripts in order; the production historical DAG remains out of scope for its owner/work item.
+- All SQL files live under `database/` (`001_initialize_database.sql` for idempotent schema DDL, `002`–`011` for task queries); Python tasks load SQL from files and do not embed query text.
 - Historical records use a **separate Bronze table** from real-time Kafka events, so their different source metadata and formats cannot be confused.
 - Historical recovery must detect gaps inside the configured coverage range. Looking only at the latest timestamp is not enough.
 - The current coverage start defaults to January 1 of the current UTC year. Symbols, intervals, and coverage date are configured through environment variables.
@@ -43,84 +44,81 @@ Existing real-time Airflow/Python tasks
        └── transform/upsert into silver.candles
 ```
 
-The WebSocket client connects to Binance's BTCUSDT 1-minute Kline stream and publishes the original JSON message. The producer/consumer communication and the integrated WebSocket-to-Kafka-to-consumer flow were previously tested; the consumer output included real Binance Kline payloads. Binance sends repeated updates during a minute, and `x == true` marks the final candle update used by the current Airflow event filter.
+The WebSocket client connects to Binance's BTCUSDT 1-minute Kline stream and publishes the original JSON message. Binance sends repeated updates during a minute, and `x == true` marks the final candle update used by the current Airflow event filter.
 
 The existing real-time DAG is [realtime_kline_dag.py](../airflow/dags/realtime_kline_dag.py). It uses an Airflow Kafka watcher and calls the existing task scripts under `scripts/realtime_kline_ingestion/`. **No DAG or real-time task file was changed as part of the historical implementation.**
 
-The professor's Phase 1 template calls for three Kafka **topics** (raw, processed, anomalies), not three separate Kafka clusters. The project currently has the raw topic `market.raw.spot.klines`. Separate processed/anomaly topics and anomaly publishing are discussed future work; they are not implemented by this handoff.
+The professor's Phase 1 template calls for three Kafka **topics** (raw, processed, anomalies), not three separate Kafka clusters. The project currently has the raw topic `market.raw.spot.klines`. Separate processed/anomaly topics and anomaly publishing are discussed future work.
 
 ## Current PostgreSQL design
 
-The existing initializer, [001_initialize_database.sql](../database/001_initialize_database.sql), creates the `bronze`, `silver`, `gold`, and `airflow_metadata` schemas. It currently defines:
+The initializer [001_initialize_database.sql](../database/001_initialize_database.sql) creates the `bronze`, `silver`, `gold`, and `airflow_metadata` schemas. It defines:
 
 - `bronze.raw_market_events` for real-time raw events. Its Kafka topic, partition, and offset columns are required, and their combined position is unique.
-- `silver.candles` for normalized candles, keyed by `(symbol, interval, open_time)` so real-time and historical ETL can converge on one Silver candle.
-- The Gold schema is present for future analytical products; no Gold tables are currently part of this historical work.
+- `bronze.historical_ingestion_batches` for tracking historical backfill batches (`batch_id`, `execution_mode`, `coverage_start`, `target_end`, `status` in `('pending', 'completed')`, `silver_candle_count`, `invalid_candle_count`).
+- `bronze.raw_historical_klines` for historical REST raw payloads, keyed by `(symbol, interval, open_time)` with `batch_id` referencing `bronze.historical_ingestion_batches` and indexed by `(batch_id, symbol, interval, open_time)`.
+- `silver.candles` for normalized candles, keyed by `(symbol, interval, open_time)` with `CHECK` constraints (`open/high/low/close > 0`, `volume >= 0`, `close_time > open_time`, `high_price >= low_price`) so real-time and historical ETL converge on one Silver candle.
+- The `gold` schema is present for future analytical products; no Gold tables are currently defined.
 
-The existing real-time SQL files `002_insert_raw_market_event.sql`, `003_select_bronze_events_by_ids.sql`, and `004_upsert_silver_candle.sql` were already implemented and were left unchanged.
+### Automatic candles-database initialization vs. Airflow metadata
+
+Although both share the `postgres` service, **market-data initialization is kept separate from Airflow's `airflow_metadata` schema**:
+
+- `airflow-init` in [docker-compose.yaml](../docker-compose.yaml) connects to `DATABASE_URL` via `psycopg` and executes [001_initialize_database.sql](../database/001_initialize_database.sql) before running `airflow db migrate` on every `docker compose up`.
+- This avoids adding a separate Docker service and ensures both new and existing `postgres_data` volumes receive new `CREATE ... IF NOT EXISTS` tables (such as upcoming Gold tables) automatically. If existing tables later require non-additive changes (`ALTER TABLE`, etc.), the project can shift to a versioned migration strategy. *(Note: `docker compose config --quiet` passed; live execution of this `airflow-init` hook will run on the next `docker compose up -d`.)*
 
 ### Agreed historical Bronze separation
 
-Historical REST records will go to `bronze.raw_historical_klines`, not `bronze.raw_market_events`. A separate `bronze.historical_ingestion_batches` table will track batch identity and completion. The database teammate still needs to define these tables. The TODO contract asks the historical raw table to retain one original REST Kline array per candle and identify it by symbol, interval, and candle open time; it does not need Kafka coordinates.
+Historical REST records go to `bronze.raw_historical_klines`, not `bronze.raw_market_events`, and `bronze.historical_ingestion_batches` tracks batch identity and completion. The same candle can appear once in each raw table when real-time and historical sources overlap (confirmed in PostgreSQL: overlapping candles match identically on close price and volume), while `silver.candles` converges on a single normalized row per `(symbol, interval, open_time)`.
 
-The same candle can therefore appear once in each raw table when real-time and historical sources overlap. That preserves source traceability. The Silver primary key makes both pipelines target the same normalized candle row.
+## Historical task scripts and SQL files
 
-## Historical task scripts now present
+The package is `scripts/historical_kline_ingestion/`. Its tasks and implemented SQL contracts are:
 
-The package is `scripts/historical_kline_ingestion/`. Its tasks are:
+| Order | Script/function | SQL file(s) | Responsibility |
+|---|---|---|---|
+| 1 | `task_01_prepare_execution_context.py` / `prepare_historical_execution_context` | `005_get_silver_coverage.sql` | Load configuration, calculate the latest eligible closed candle, and query earliest/latest/count coverage in `silver.candles`. Reports `initialization` when coverage does not begin at the configured start (even when recent real-time rows exist) and `recovery` otherwise. |
+| 2 | `task_02_find_missing_ranges.py` / `find_missing_ranges` | `006_find_missing_kline_ranges.sql` | Generate expected 1-minute series in PostgreSQL, left-join closed Silver candles, and return compact inclusive missing islands `(missing_start, missing_end)`. |
+| 3 | `task_03_fetch_klines_to_bronze.py` / `fetch_klines_to_bronze` | `007_create_historical_batch.sql`, `008_insert_historical_klines.sql` | Create/reuse the batch idempotently, fetch missing ranges from Binance REST in pages of up to 1,000 Klines (retrying transient HTTP/network failures), verify minute-by-minute 1m completeness, and upsert original JSONB arrays into `bronze.raw_historical_klines`. |
+| 4 | `task_04_etl_bronze_batch_to_silver.py` / `etl_bronze_batch_to_silver` | `009_select_historical_klines_for_python_etl.sql`, `010_upsert_historical_candles_to_silver.sql` | Stream only the active `batch_id` with a PostgreSQL server-side named cursor (`1,000`-row fetches), validate OHLCV/timestamps, log and skip invalid candle rows, and upsert valid candles into `silver.candles` in `500`-row batches inside one all-or-nothing transaction. |
+| 5 | `task_05_mark_batch_complete.py` / `mark_batch_complete` | `011_mark_historical_batch_complete.sql` | Mark the historical batch `completed` with `completed_at`, `silver_candle_count`, and `invalid_candle_count`, verifying `rowcount == 1`. |
 
-| Order | Script/function | Responsibility |
-|---|---|---|
-| 1 | `task_01_prepare_execution_context.py` / `prepare_historical_execution_context` | Load configuration, calculate the latest eligible closed candle, and query the earliest/latest/count coverage in Silver for each configured pair. It reports initialization when coverage does not begin at the configured start, including when recent real-time rows already exist. It does not find internal gaps. |
-| 2 | `task_02_find_missing_ranges.py` / `find_missing_ranges` | Ask the database for compact contiguous missing time ranges and return them as an Airflow-friendly list rather than a long vector of minute timestamps. |
-| 3 | `task_03_fetch_klines_to_bronze.py` / `fetch_klines_to_bronze` | Fetch missing ranges from Binance REST in pages of up to 1,000 Klines and store each original response array in the historical Bronze table with batch metadata. It retries transient HTTP/network failures. |
-| 4 | `task_04_etl_bronze_batch_to_silver.py` / `etl_bronze_batch_to_silver` | Stream only the historical batch from PostgreSQL with a server-side cursor; log and skip invalid candle rows, then upsert valid candles into Silver in bounded batches and one transaction. Database errors retry; invalid candles do not consume retries. |
-| 5 | `task_05_mark_batch_complete.py` / `mark_batch_complete` | Mark the historical batch complete after the Python Silver transaction succeeds, even when invalid rows were skipped (including when all rows were skipped). Record both Silver and skipped-row counts. Transient database errors retry three times; the SQL update must be safe to repeat. |
+The manual test DAG is [test_historical_kline_dag.py](../airflow/dags/test_historical_kline_dag.py). It uses a DAG-local coverage start of **2026-11-01**, `schedule=None`, `catchup=False`, and `max_active_runs=1`.
 
-`scripts/historical_kline_ingestion/database.py` reuses the established database connection and SQL-file path. It raises an explicit error if a task tries to use a SQL file that still contains only TODO comments.
-
-## Historical SQL files for the database teammate
-
-All new numbered historical SQL files contain TODO comments only:
-
-| File | Required database-team contract |
-|---|---|
-| `005_get_silver_coverage.sql` | Return one row per requested pair with earliest/latest closed Silver timestamps and count inside the configured range. |
-| `006_find_missing_kline_ranges.sql` | Find missing closed candles in Silver and return inclusive contiguous ranges, not one row per missing minute. |
-| `007_create_historical_batch.sql` | Create/retrieve a batch idempotently and return its ID. |
-| `008_insert_historical_klines.sql` | Store one original REST Kline JSONB array idempotently in the separate historical Bronze table; retries associate the record with the active batch. |
-| `009_select_historical_klines_for_python_etl.sql` | Select every raw Kline row in the batch, including invalid payloads, in deterministic order for bounded Python streaming. |
-| `010_upsert_historical_candles_to_silver.sql` | Upsert Python-transformed candles into the existing Silver key. |
-| `011_mark_historical_batch_complete.sql` | Mark exactly one batch complete, record the Silver and skipped-invalid counts, and report the update count. |
-
-The historical table definitions are recorded as TODOs in the existing initializer. The database teammate should also account for the fact that PostgreSQL's Docker entrypoint runs initializer files only when the data volume is first created. Updating the initializer alone will **not** add tables to an already initialized `postgres_data` volume; the database teammate will need to apply the schema changes to that database as well.
+`scripts/historical_kline_ingestion/database.py` reuses the established database connection and SQL-file path and raises an explicit error if a SQL file contains only TODO comments.
 
 ## Docker and historical ETL state
 
-The current Compose stack defines Kafka, PostgreSQL, the Binance WebSocket producer, and Airflow's init, API server, scheduler, DAG processor, and Triggerer services. It uses Airflow `LocalExecutor`, so Redis is not part of the stack. Compose readiness checks hold the producer until Kafka, the Kafka watcher, and the scheduler are healthy.
+The current Compose stack defines Kafka, PostgreSQL, the Binance WebSocket producer, and Airflow's init, API server, scheduler, DAG processor, and Triggerer services (`LocalExecutor`, no Redis). Compose readiness checks hold the producer until Kafka, the Kafka watcher, and the scheduler are healthy.
 
-Historical ETL runs in Python inside the Airflow task container. It reads the historical batch with a named PostgreSQL cursor and fetches 1,000 rows at a time, then writes valid Silver rows in batches of 500 within one transaction. Invalid rows are logged and skipped; the task records their count and continues. The transaction commits after all rows are examined and the fetched-row count matches ingestion, so database failures roll back the entire Silver write. This bounds application memory for the expected roughly 400,000 candles without adding Spark, PySpark, Java, or a JDBC driver to the stack. The database team's SQL implementation and the historical table definitions are still required before the workflow can run.
+Historical ETL runs in Python inside the Airflow task container (no Spark/PySpark, Java, or JDBC driver). In the 2026-12-05 full-month test (`49,691` rows), Task 3 (`fetch_klines_to_bronze`) took ~7m 01s across 70 Binance REST pages (~6s per 1,000-row `executemany` page), while Task 4 (`etl_bronze_batch_to_silver`) streamed and upserted all `49,691` rows in ~5.2s. For a full-year initialization (~490k candles), Task 3's `executemany` cadence (~65–70 minutes) could later be sped up with `psycopg` `COPY` if needed, though it works reliably as-is.
 
 ## Kafka and persistence notes
 
 - The current Kafka topic is `market.raw.spot.klines`.
-- A 24-hour topic-specific retention override was applied earlier and then reverted. The topic currently has no dynamic retention override and uses the broker's default retention configuration.
-- The Compose file has no Kafka data volume. `docker compose stop` followed by `docker compose up` preserves the existing Kafka container data; `docker compose down` removes the container, so Kafka topic data is lost. PostgreSQL uses the named `postgres_data` volume and is preserved by normal `down` unless volumes are explicitly removed.
-- A previous topic-size query reported about 516,802 bytes (~505 KiB) on 2026-11-25; that was only a snapshot, not a current measurement.
+- A 24-hour topic-specific retention override was applied earlier and then reverted; the topic uses the broker's default retention configuration.
+- The Compose file has no Kafka data volume. `docker compose stop` followed by `docker compose up` preserves the existing Kafka container data and committed consumer offsets; `docker compose down` removes the Kafka container (wiping topic data/offsets). PostgreSQL uses the named `postgres_data` volume and is preserved by normal `down` unless volumes are explicitly removed.
+- **Observed Kafka consumer lag behavior (2026-12-05):** after `stop`/`up` restarts where `binance-websocket` kept producing into Kafka ahead of `airflow-triggerer`, consumer group `airflow-closed-kline-watcher` accumulated a `2,844`-message (~95-minute) backlog (`CURRENT-OFFSET=4126`, `LOG-END-OFFSET=6970`). Because `AwaitMessageTrigger` (`poll_interval=2`, `max_active_runs=1`) triggers roughly 1 DAG run per minute (~30 messages × 2s ≈ 60s), real-time ingestion remains behind by that constant lag instead of catching up on its own. Two Airflow-native, hands-free fixes were identified for the next step (no dedicated non-Airflow consumer service):
+  1. **Startup offset reset + lower `poll_interval`:** automatically reset `airflow-closed-kline-watcher` to `--to-latest` on startup and lower `poll_interval` in [realtime_kline_dag.py](../airflow/dags/realtime_kline_dag.py), letting historical recovery backfill any downtime gap into `silver.candles`.
+  2. **Airflow micro-batch drain:** replace the 1-message `AssetWatcher` trigger with a scheduled Airflow task that drains all available closed candles in one batch (using the existing list-compatible `task_01`–`task_03` scripts), preserving every Kafka event in `bronze.raw_market_events`.
 
-## Review status
+## Verification and review status
 
-A syntax-only AST parse of the seven Python files in `scripts/historical_kline_ingestion/` succeeded before the Python ETL change. No end-to-end historical run has been performed because the SQL files are still TODOs. The full historical workflow is not ready to run yet.
-
-The code review found a correctness issue in `task_03_fetch_klines_to_bronze.py`: previously, any non-empty Binance response could make a missing range appear fetched. The task now checks that each returned candle open time exactly matches the next expected minute, rejects misaligned ranges, and fails if the API response ends before the requested range is complete. This completeness check currently supports **1-minute intervals only**, matching the project's current BTCUSDT configuration; other intervals are rejected explicitly.
-
-The task parameter and result shapes match the SQL TODO contracts. The contracts call out implementation details the database teammate needs: index `batch_id` for the Python ETL batch read; return every batch row, including invalid payloads, so the task can log and count skipped rows; missing-range endpoints must be aligned, contiguous 1-minute candle opens; and batch completion must update exactly one row because the task checks the driver's affected-row count. Batch completion records both the Silver count and invalid-row count, and must mark the batch complete when the ETL task succeeds even if the invalid-row count is nonzero. Skipped payloads remain in Bronze; their candles remain absent from Silver and can be detected by a later recovery run. The Python ETL uses server-side cursor reads and bounded Silver write batches within one all-or-nothing transaction. The invalid-row handling and batch-completion changes have not yet been tested; no end-to-end workflow test has run because the SQL is still TODO-only.
+- **Syntax & config checks:** AST parsing passed for all 7 historical Python files and [test_historical_kline_dag.py](../airflow/dags/test_historical_kline_dag.py). `docker compose config --quiet` exited `0` after the `airflow-init` startup update.
+- **End-to-end historical runs (2026-12-05):**
+  - `manual__2026-12-05T17:51:55.632935+00:00` (`initialization`, batch `053db885-5cb2-48af-9dc5-56d17412eec3`): `49,691` candles fetched (70 API pages, 22 missing ranges) and upserted to Silver; `0` invalid rows; marked `completed`.
+  - `manual__2026-12-05T18:10:44.000227+00:00` (`recovery`, batch `f8a0fc60-c78a-451f-bc27-5d576f8c7fbc`): `19` incremental missing minutes recovered and marked `completed`.
+  - `manual__2026-12-05T18:12:01.526104+00:00` (`recovery`, batch `da6e3d55-02ea-4457-96c4-d120a4174c8e`): `2` incremental missing minutes recovered and marked `completed`.
+- **Database audit (2026-12-05):** `silver.candles` (`BTCUSDT 1m`) verified with `50,052` continuous closed rows (`2026-11-01 00:00:00+00` to `2026-12-05 18:11:00+00`), `0` missing minutes, `0` duplicates, `0` OHLCV/alignment/null anomalies, and `0` value mismatches against `bronze.raw_historical_klines` (`49,712` rows) or overlapping `bronze.raw_market_events` (`212` closed events).
+- **Remaining untested edge cases:**
+  - Live execution of `airflow-init` running [001_initialize_database.sql](../database/001_initialize_database.sql) before `airflow db migrate` (pending next `docker compose up -d`).
+  - Fault-injection tests for invalid Bronze payloads (`invalid_candle_count > 0` and all-invalid batches) and mid-run retries/rollbacks in Task 4 / Task 5.
+  - Non-blocking Airflow 3 deprecation warning in Task 4 and Task 5 logs: `airflow.exceptions.AirflowFailException` should be updated to `airflow.sdk.exceptions.AirflowFailException`.
 
 ## Next work, in order
 
-1. Have the database teammate implement the historical-only Bronze and batch tables, plus the ordered SQL contracts `005`–`011`.
-2. Apply the schema changes to the existing PostgreSQL volume; do not assume the initialization SQL will rerun automatically.
-3. Rebuild the Airflow image after the database SQL is ready so it uses the updated Python ETL code and requirements.
-4. After SQL is ready, validate the task contracts and exercise initialization, retry/idempotency, overlap with real-time candles, and recovery of internal gaps.
-5. Add or update the historical DAG only through its owner/work item. That DAG is deliberately outside the current task-script implementation.
-6. Treat processed/anomaly Kafka topics and anomaly detection as a separate follow-up. The real-time path remains unchanged for this historical milestone.
+1. Start Docker and run `docker compose up -d` to verify `airflow-init` executes [001_initialize_database.sql](../database/001_initialize_database.sql) cleanly alongside `airflow db migrate`.
+2. Decide and implement the hands-free Kafka backlog fix for `realtime_kline_ingestion` (startup offset reset to `--to-latest` + lower `poll_interval`, or Airflow micro-batch drain).
+3. Update the deprecated `AirflowFailException` import in `task_04_etl_bronze_batch_to_silver.py` and `task_05_mark_batch_complete.py` to `airflow.sdk.exceptions.AirflowFailException`, and test invalid-row / retry fault paths.
+4. Create the scheduled production historical DAG (via its owner/work item) using the default coverage start configuration, and optionally optimize Task 3 Bronze inserts with `psycopg` `COPY` for full-year backfills.
+5. Design Gold layer tables (added to [001_initialize_database.sql](../database/001_initialize_database.sql) with `CREATE ... IF NOT EXISTS`, shifting to versioned migrations only if/when existing tables need structural edits), processed/anomaly Kafka topics, and anomaly detection as the next milestone.

@@ -112,7 +112,15 @@ services:
   # broker and no separate Celery worker service.
   airflow-init:
     <<: *airflow-common
-    command: ["airflow", "db", "migrate"]
+    command:
+      - bash
+      - -c
+      - >-
+        python -c "import os, pathlib, psycopg;
+        sql = pathlib.Path('/opt/airflow/database/001_initialize_database.sql').read_text(encoding='utf-8');
+        conn = psycopg.connect(os.environ['DATABASE_URL'], autocommit=True);
+        conn.execute(sql);
+        conn.close()" && airflow db migrate
     restart: "no"
 
   airflow-api-server:
