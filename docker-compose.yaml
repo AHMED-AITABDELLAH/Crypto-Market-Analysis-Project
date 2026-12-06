@@ -143,7 +143,23 @@ services:
 
   airflow-scheduler:
     <<: *airflow-common
-    command: scheduler
+    command:
+      - bash
+      - -c
+      - |-
+        (
+          for _ in $$(seq 1 40); do
+            if airflow jobs check --job-type SchedulerJob --local >/dev/null 2>&1 &&
+               airflow dags unpause historical_kline_ingestion >/dev/null 2>&1; then
+              if airflow dags trigger historical_kline_ingestion; then
+                echo "[startup-trigger] Triggered historical_kline_ingestion"
+                break
+              fi
+            fi
+            sleep 3
+          done
+        ) &
+        exec airflow scheduler
     depends_on:
       postgres:
         condition: service_healthy
