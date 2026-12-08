@@ -1,6 +1,6 @@
 # Crypto Market Analysis — Project Progress Handoff
 
-**Snapshot date:** 2026-12-05  
+**Snapshot date:** 2026-12-08
 **Current branch:** `feature/Historical-worflow`
 
 This document records the project direction, verified work, current implementation, and remaining work. Historical ingestion (`005`–`011` SQL scripts and historical Bronze tables) is now **implemented and verified end-to-end** via the manual November 2026 test DAG.
@@ -18,6 +18,8 @@ The project analyzes Binance Spot market data, starting with **BTCUSDT 1-minute 
 5. **Historical architecture & SQL implementation:** historical recovery was separated from the live path using `bronze.raw_historical_klines` and `bronze.historical_ingestion_batches`. All five Python tasks under `scripts/historical_kline_ingestion/` and SQL scripts `005`–`011` were implemented, along with the manual test DAG [test_historical_kline_dag.py](../airflow/dags/test_historical_kline_dag.py).
 6. **End-to-end verification (2026-12-05):** after applying the new historical Bronze tables to the existing `postgres_data` volume (resolving the 2026-12-04 `UndefinedTable` failure), `test_historical_kline_backfill` succeeded end-to-end in both `initialization` mode (`49,691` candles backfilled across 22 gap ranges) and `recovery` mode (`19` then `2` incremental candles). A full `silver.candles` audit confirmed `50,052` continuous `BTCUSDT 1m` closed candles (`2026-11-01 00:00:00Z` to `2026-12-05 18:11:00Z`) with `0` gaps, `0` duplicates, and `0` Bronze/Silver mismatches.
 7. **Automatic database initialization & historical DAG startup trigger (2026-12-05 / 2026-12-06):** updated `airflow-init` in [docker-compose.yaml](../docker-compose.yaml) to execute [001_initialize_database.sql](../database/001_initialize_database.sql) via `psycopg` (`DATABASE_URL`) before `airflow db migrate` on every `docker compose up`, without adding an extra service. During active development, new tables (e.g., Gold layer tables) are added directly to [001_initialize_database.sql](../database/001_initialize_database.sql) with `CREATE ... IF NOT EXISTS`; versioned migrations can be introduced later if existing tables need structural modifications. Also created [historical_kline_dag.py](../airflow/dags/historical_kline_dag.py) as a comments-only TODO file expecting `dag_id="historical_kline_ingestion"`, and updated `airflow-scheduler` in [docker-compose.yaml](../docker-compose.yaml) to unpause and trigger `historical_kline_ingestion` automatically on startup once defined.
+8. **Shared feature engineering v1 (2026-12-08):** added [feature_engineering.py](../ml/features/feature_engineering.py), deterministic demo candles, and synthetic tests. The module loads closed 1m candles from `silver.candles` using `DATABASE_URL`, sorts by symbol/time, drops duplicate `(symbol, open_time)` rows keeping the last, restarts past-only calculations at missing-minute gaps, exposes `MODEL_FEATURES` and `LEVEL_COLUMNS`, and writes Parquet from its CLI. Formula definitions and processing rules are documented in [feature-definitions.md](feature-definitions.md). Verification passed: `python -m pytest ml/tests -q` (7 tests) and the demo CLI (180 rows, 120 feature-ready). The database-backed feature load was not run because `DATABASE_URL` was not set.
+9. **Gold feature and model-output tables (2026-12-08):** extended [001_initialize_database.sql](../database/001_initialize_database.sql) with `gold.market_features`, `gold.market_predictions`, and `gold.market_anomalies`. Feature rows are keyed by candle and feature-set version, retain source candle values and segment/readiness metadata, and contain all v1 features. Prediction and anomaly rows carry model and feature-set lineage and reference their feature row. These tables have not yet been applied to or verified against a live database.
 
 Agreed working boundaries:
 
@@ -58,7 +60,9 @@ The initializer [001_initialize_database.sql](../database/001_initialize_databas
 - `bronze.historical_ingestion_batches` for tracking historical backfill batches (`batch_id`, `execution_mode`, `coverage_start`, `target_end`, `status` in `('pending', 'completed')`, `silver_candle_count`, `invalid_candle_count`).
 - `bronze.raw_historical_klines` for historical REST raw payloads, keyed by `(symbol, interval, open_time)` with `batch_id` referencing `bronze.historical_ingestion_batches` and indexed by `(batch_id, symbol, interval, open_time)`.
 - `silver.candles` for normalized candles, keyed by `(symbol, interval, open_time)` with `CHECK` constraints (`open/high/low/close > 0`, `volume >= 0`, `close_time > open_time`, `high_price >= low_price`) so real-time and historical ETL converge on one Silver candle.
-- The `gold` schema is present for future analytical products; no Gold tables are currently defined.
+- `gold.market_features` stores v1 feature rows keyed by `(symbol, interval, open_time, feature_set_version)`, keeps the original candle prices/volume for reference, records `segment_id`, `gap_before_min`, `feature_ready`, and `generated_at`, and has all columns in [feature-definitions.md](feature-definitions.md). A partial index supports scans of ready features.
+- `gold.market_predictions` stores prediction, confidence, model name/version, scoring time, and feature-set version for each candle. `gold.market_anomalies` stores anomaly score/reason with the same model and feature lineage. Both reference the corresponding feature row, and neither table stores training labels.
+- The DDL is idempotently applied by the existing `airflow-init` initializer. The new Gold DDL has not yet been applied or checked against a running PostgreSQL instance.
 
 ### Automatic candles-database initialization vs. Airflow metadata
 
@@ -104,6 +108,8 @@ Historical ETL runs in Python inside the Airflow task container (no Spark/PySpar
 
 ## Verification and review status
 
+- **Feature component verification (2026-12-08):** `python -m pytest ml/tests -q` passed (`7 passed`); `python ml/features/feature_engineering.py --demo --out ml/data/features_demo.parquet` succeeded with `180` rows and `120` feature-ready rows; `git diff --check` passed. The Parquet demo uses the installed `pyarrow` engine. The database path was skipped because `DATABASE_URL` was absent.
+- **Gold schema DDL status (2026-12-08):** added idempotent feature, prediction, and anomaly tables and supporting indexes to [001_initialize_database.sql](../database/001_initialize_database.sql). SQL execution and FK validation against PostgreSQL remain to be verified.
 - **Syntax & config checks:** AST parsing passed for all 7 historical Python files, [test_historical_kline_dag.py](../airflow/dags/test_historical_kline_dag.py), and [historical_kline_dag.py](../airflow/dags/historical_kline_dag.py). `docker compose config --quiet` exited `0` after the `airflow-init` and `airflow-scheduler` updates.
 - **End-to-end historical runs (2026-12-05):**
   - `manual__2026-12-05T17:51:55.632935+00:00` (`initialization`, batch `053db885-5cb2-48af-9dc5-56d17412eec3`): `49,691` candles fetched (70 API pages, 22 missing ranges) and upserted to Silver; `0` invalid rows; marked `completed`.
@@ -117,8 +123,24 @@ Historical ETL runs in Python inside the Airflow task container (no Spark/PySpar
 
 ## Next work, in order
 
-1. Start Docker and run `docker compose up -d` to verify `airflow-init` executes [001_initialize_database.sql](../database/001_initialize_database.sql) cleanly alongside `airflow db migrate` and `airflow-scheduler` triggers the placeholder `historical_kline_ingestion` DAG on startup.
-2. Have the production historical DAG owner implement the TODOs inside [historical_kline_dag.py](../airflow/dags/historical_kline_dag.py) (keeping `dag_id="historical_kline_ingestion"` so Compose startup continues to work), and optionally optimize Task 3 Bronze inserts with `psycopg` `COPY` for full-year backfills.
+1. Run bounded end-to-end checks of the implemented historical and real-time feature-generation tasks and verify Gold rows and historical batch status.
+2. Optionally optimize Task 3 Bronze inserts with `psycopg` `COPY` for full-year backfills.
 3. Decide and implement the hands-free Kafka backlog fix for `realtime_kline_ingestion` (startup offset reset to `--to-latest` + lower `poll_interval`, or Airflow micro-batch drain).
 4. Update the deprecated `AirflowFailException` import in `task_04_etl_bronze_batch_to_silver.py` and `task_05_mark_batch_complete.py` to `airflow.sdk.exceptions.AirflowFailException`, and test invalid-row / retry fault paths.
-5. Design Gold layer tables (added to [001_initialize_database.sql](../database/001_initialize_database.sql) with `CREATE ... IF NOT EXISTS`, shifting to versioned migrations only if/when existing tables need structural edits), processed/anomaly Kafka topics, and anomaly detection as the next milestone.
+5. Decide whether the 250-candle EMA/MACD warm-up is sufficient or exact long-history parity is required.
+6. Define the training/serving contract and model registry workflow using MLflow; then populate the existing prediction/anomaly output tables from versioned models.
+7. Decide and implement processed/anomaly Kafka topics and anomaly publishing after the Gold and model paths are established.
+
+## Gold feature-generation update (2026-12-08)
+
+This section supersedes older status statements above that describe the production historical DAG as a TODO or Gold schema/feature generation as unimplemented.
+
+- `database/012_gold_market_features.sql` is an idempotent migration for `gold.market_features` and its indexes. It was applied successfully to the local PostgreSQL database. Supporting target/context/upsert SQL lives in `database/013` through `database/016`.
+- `scripts/feature_generation/generate_features.py` uses the shared `ml/features/feature_engineering.py` implementation. It resolves target candles from the historical batch or real-time Bronze event IDs, loads up to 250 preceding closed candles per contiguous target range, and upserts only the target rows. The bounded history is a practical warm-up; recursive EMA/MACD values may differ slightly from a calculation seeded at the start of a very long uninterrupted series.
+- `airflow/dags/historical_kline_dag.py` now runs `feature_generation_task` after Silver ETL and before marking its batch complete. `airflow/dags/realtime_kline_dag.py` remains event-driven and runs the same feature task after Silver ETL.
+- `docker-compose.yaml` mounts `ml/` into Airflow and applies migration `012` during `airflow-init`. `airflow/requirements.txt` includes pandas and NumPy.
+- Validation on 2026-12-08: `python -m pytest ml/tests -q` passed (`12 passed`); Python compilation, `git diff --check`, and `docker compose config --quiet` passed. The migration and feature SQL were checked against the local database, Airflow images were rebuilt, and `airflow dags list-import-errors` returned `No data found`.
+- The historical and real-time DAGs have not been run end to end with feature writes. Unit tests are present in `ml/tests/`, but the user requested excluding test files from the planned push for now. Do not stage the unrelated ML plan PDF in `docs/`.
+- The inspected documentation does not define direction or volatility labels and horizons, so no label table was created. Team decisions remain on label definitions, exact long-history EMA state, and a bounded end-to-end DAG run.
+
+For the next handoff, prioritize a bounded historical DAG run and one Kafka-triggered real-time run, then verify `gold.market_features` and historical batch status in PostgreSQL. The current local branch is `feature/Historical-worflow`; the planned feature branch name is `feature/gold-feature-generation`.
