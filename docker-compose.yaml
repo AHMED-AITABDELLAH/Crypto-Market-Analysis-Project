@@ -34,6 +34,8 @@ x-airflow-common: &airflow-common
     # Mount root-level, purpose-grouped scripts for DAG and Triggerer imports.
     - ./scripts:/opt/airflow/scripts:ro
     - ./database:/opt/airflow/database:ro
+    # Share the same feature implementation with Airflow task and DAG processes.
+    - ./ml:/opt/airflow/ml:ro
     - airflow_home:/opt/airflow
   user: "${AIRFLOW_UID:-50000}:0"
   depends_on:
@@ -117,9 +119,9 @@ services:
       - -c
       - >-
         python -c "import os, pathlib, psycopg;
-        sql = pathlib.Path('/opt/airflow/database/001_initialize_database.sql').read_text(encoding='utf-8');
+        root = pathlib.Path('/opt/airflow/database');
         conn = psycopg.connect(os.environ['DATABASE_URL'], autocommit=True);
-        conn.execute(sql);
+        [conn.execute((root / name).read_text(encoding='utf-8')) for name in ('001_initialize_database.sql', '012_gold_market_features.sql')];
         conn.close()" && airflow db migrate
     restart: "no"
 
