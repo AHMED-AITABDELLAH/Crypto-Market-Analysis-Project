@@ -38,7 +38,7 @@ def connect_to_project_database():
 
 
 def read_required_sql(filename: str) -> str:
-    """Read a SQL file from the shared database directory and reject TODOs."""
+    """Read SQL from the shared database directory and reject empty contracts."""
     sql_path = SQL_DIRECTORY / filename
     if not sql_path.is_file():
         raise FileNotFoundError(f"SQL file not found: {sql_path}")

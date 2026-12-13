@@ -1,17 +1,3 @@
-# Production historical Binance Kline ingestion and recovery DAG.
-#
-# TODO (teammate):
-# - Implement the production historical Airflow DAG in this file.
-# - Set dag_id="historical_kline_ingestion" so it matches the startup trigger
-#   configured in docker-compose.yaml.
-# - Wire the five task functions from scripts/historical_kline_ingestion/ in
-#   order: prepare execution context -> find missing ranges -> fetch klines to
-#   bronze -> ETL bronze batch to silver -> mark batch complete.
-# - Use the environment-configured coverage start date (do not pass a test
-#   override) and set max_active_runs=1 and catchup=False.
-
-
-
 """
 Production historical Binance Kline ingestion and recovery DAG.
 
@@ -28,26 +14,20 @@ Workflow:
 from datetime import timedelta
 
 import pendulum
-from airflow.sdk import DAG
-
 from airflow.sdk import DAG, task
 
 from scripts.historical_kline_ingestion.task_01_prepare_execution_context import (
     prepare_historical_execution_context,
 )
-
 from scripts.historical_kline_ingestion.task_02_find_missing_ranges import (
     find_missing_ranges,
 )
-
 from scripts.historical_kline_ingestion.task_03_fetch_klines_to_bronze import (
     fetch_klines_to_bronze,
 )
-
 from scripts.historical_kline_ingestion.task_04_etl_bronze_batch_to_silver import (
     etl_bronze_batch_to_silver,
 )
-
 from scripts.historical_kline_ingestion.task_05_mark_batch_complete import (
     mark_batch_complete,
 )

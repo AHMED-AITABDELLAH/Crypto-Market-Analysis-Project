@@ -19,7 +19,7 @@ def _parse_utc(value, field_name):
 def find_missing_ranges(execution_context):
     """Return contiguous missing time ranges without listing every minute.
 
-    The SQL TODO contract returns one row per missing range, with inclusive
+    The SQL query returns one row per missing range, with inclusive
     missing_start and missing_end timestamps. It checks Silver only; Bronze
     records that have not reached Silver remain eligible for refetch/retry.
     """

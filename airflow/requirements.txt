@@ -3,3 +3,4 @@ psycopg[binary]
 psycopg2-binary
 pandas
 numpy
+mlflow==3.18.1
