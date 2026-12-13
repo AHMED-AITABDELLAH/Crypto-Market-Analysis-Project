@@ -20,6 +20,8 @@ __pycache__/
 logs/
 *.log
 data/
+ml/data/
+ml/models/
 
 # OS
 .DS_Store

@@ -82,4 +82,116 @@ CREATE TABLE IF NOT EXISTS silver.candles (
     CONSTRAINT ck_silver_candles_high_low CHECK (high_price >= low_price)
 );
 
--- we can add tables for gold schema later, for example, aggregated metrics or analytics results.
+-- Gold: versioned, shared feature rows derived from closed Silver candles.
+-- Feature values use DOUBLE PRECISION to match the pandas/numpy computation;
+-- candle values retain Silver's exact NUMERIC values for reference.
+CREATE TABLE IF NOT EXISTS gold.market_features (
+    symbol TEXT NOT NULL,
+    interval TEXT NOT NULL CHECK (interval = '1m'),
+    open_time TIMESTAMPTZ NOT NULL,
+    feature_set_version TEXT NOT NULL,
+    open_price NUMERIC NOT NULL,
+    high_price NUMERIC NOT NULL,
+    low_price NUMERIC NOT NULL,
+    close_price NUMERIC NOT NULL,
+    volume NUMERIC NOT NULL,
+    segment_id INTEGER NOT NULL CHECK (segment_id >= 1),
+    gap_before_min DOUBLE PRECISION,
+    feature_ready BOOLEAN NOT NULL,
+
+    return_1m DOUBLE PRECISION,
+    return_5m DOUBLE PRECISION,
+    return_15m DOUBLE PRECISION,
+    return_60m DOUBLE PRECISION,
+    sma_5 DOUBLE PRECISION,
+    sma_20 DOUBLE PRECISION,
+    ema_9 DOUBLE PRECISION,
+    ema_21 DOUBLE PRECISION,
+    price_to_SMA_20 DOUBLE PRECISION,
+    EMA_9_to_EMA_21 DOUBLE PRECISION,
+    RSI_14 DOUBLE PRECISION,
+    macd DOUBLE PRECISION,
+    MACD_signal DOUBLE PRECISION,
+    MACD_pct DOUBLE PRECISION,
+    MACD_signal_pct DOUBLE PRECISION,
+    realized_vol_5m DOUBLE PRECISION,
+    realized_vol_15m DOUBLE PRECISION,
+    realized_vol_60m DOUBLE PRECISION,
+    atr_14 DOUBLE PRECISION,
+    ATR_14_pct DOUBLE PRECISION,
+    volume_change DOUBLE PRECISION,
+    volume_SMA_20 DOUBLE PRECISION,
+    volume_zscore DOUBLE PRECISION,
+    high_low_range DOUBLE PRECISION,
+    body_size DOUBLE PRECISION,
+    candle_dir SMALLINT CHECK (candle_dir IN (-1, 0, 1)),
+    upper_wick DOUBLE PRECISION,
+    lower_wick DOUBLE PRECISION,
+    bollinger_width DOUBLE PRECISION,
+    bollinger_position DOUBLE PRECISION,
+    generated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+    PRIMARY KEY (symbol, interval, open_time, feature_set_version),
+    CONSTRAINT fk_market_features_silver_candle
+        FOREIGN KEY (symbol, interval, open_time)
+        REFERENCES silver.candles (symbol, interval, open_time)
+        ON DELETE CASCADE,
+    CONSTRAINT ck_market_features_gap
+        CHECK (gap_before_min IS NULL OR gap_before_min > 1)
+);
+
+CREATE INDEX IF NOT EXISTS idx_market_features_symbol_time
+    ON gold.market_features (symbol, open_time DESC);
+CREATE INDEX IF NOT EXISTS idx_market_features_ready
+    ON gold.market_features (feature_set_version, symbol, open_time DESC)
+    WHERE feature_ready;
+
+-- Predictions and anomaly records retain model lineage and the feature set
+-- version used to score each candle. Neither table stores training labels.
+CREATE TABLE IF NOT EXISTS gold.market_predictions (
+    symbol TEXT NOT NULL,
+    interval TEXT NOT NULL CHECK (interval = '1m'),
+    open_time TIMESTAMPTZ NOT NULL,
+    feature_set_version TEXT NOT NULL,
+    model_name TEXT NOT NULL,
+    model_version TEXT NOT NULL,
+    prediction TEXT NOT NULL,
+    confidence DOUBLE PRECISION CHECK (confidence BETWEEN 0 AND 1),
+    predicted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (
+        symbol, interval, open_time, feature_set_version, model_name, model_version
+    ),
+    CONSTRAINT fk_market_predictions_features
+        FOREIGN KEY (symbol, interval, open_time, feature_set_version)
+        REFERENCES gold.market_features (
+            symbol, interval, open_time, feature_set_version
+        )
+        ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_market_predictions_model_time
+    ON gold.market_predictions (model_name, model_version, open_time DESC);
+
+CREATE TABLE IF NOT EXISTS gold.market_anomalies (
+    symbol TEXT NOT NULL,
+    interval TEXT NOT NULL CHECK (interval = '1m'),
+    open_time TIMESTAMPTZ NOT NULL,
+    feature_set_version TEXT NOT NULL,
+    model_name TEXT NOT NULL,
+    model_version TEXT NOT NULL,
+    anomaly_score DOUBLE PRECISION NOT NULL,
+    reason TEXT,
+    detected_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (
+        symbol, interval, open_time, feature_set_version, model_name, model_version
+    ),
+    CONSTRAINT fk_market_anomalies_features
+        FOREIGN KEY (symbol, interval, open_time, feature_set_version)
+        REFERENCES gold.market_features (
+            symbol, interval, open_time, feature_set_version
+        )
+        ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_market_anomalies_model_time
+    ON gold.market_anomalies (model_name, model_version, open_time DESC);

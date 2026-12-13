@@ -25,11 +25,18 @@ import os
 from datetime import timedelta
 
 from airflow.providers.apache.kafka.triggers.await_message import AwaitMessageTrigger
-from airflow.sdk import DAG, Asset, AssetWatcher
+from airflow.sdk import DAG, Asset, AssetWatcher, task
 
 from scripts.realtime_kline_ingestion.task_01_validate_closed_klines import validate_closed_klines
 from scripts.realtime_kline_ingestion.task_02_store_raw_events import store_raw_events
 from scripts.realtime_kline_ingestion.task_03_etl_klines_to_silver import etl_klines_to_silver
+from scripts.feature_generation.generate_features import generate_realtime_features
+
+
+@task(retries=3, retry_delay=timedelta(seconds=30))
+def feature_generation_task(raw_event_ids, etl_result):
+    """Write Gold features after these closed events have reached Silver."""
+    return generate_realtime_features(raw_event_ids, etl_result)
 
 
 KAFKA_TOPIC = os.environ.get("KAFKA_TOPIC_RAW_KLINES", "market.raw.spot.klines")
@@ -78,4 +85,5 @@ with DAG(
     # Airflow : pas besoin de le passer explicitement.
     validated_envelopes = validate_closed_klines()
     raw_event_ids = store_raw_events(validated_envelopes)
-    etl_klines_to_silver(raw_event_ids)
+    silver_result = etl_klines_to_silver(raw_event_ids)
+    feature_generation_task(raw_event_ids, silver_result)
