@@ -91,6 +91,8 @@ The manual test DAG is [test_historical_kline_dag.py](../airflow/dags/test_histo
 
 The current Compose stack defines Kafka, PostgreSQL, the Binance WebSocket producer, and Airflow's init, API server, scheduler, DAG processor, and Triggerer services (`LocalExecutor`, no Redis). Compose readiness checks hold the producer until Kafka, the Kafka watcher, and the scheduler are healthy.
 
+Historical task 1 reads `KLINE_SYMBOLS`, `KLINE_INTERVALS`, and `KLINE_COVERAGE_START_DATE` from the read-only `.env` bind mount at runtime (container path `/opt/airflow/project.env`), falling back to Compose environment values when a key is absent. Editing these Kline settings takes effect on the next historical DAG run without recreating Airflow containers. Recreate the Airflow services once after adding or changing this mount in Compose.
+
 Historical ETL runs in Python inside the Airflow task container (no Spark/PySpark, Java, or JDBC driver). In the 2026-12-05 full-month test (`49,691` rows), Task 3 (`fetch_klines_to_bronze`) took ~7m 01s across 70 Binance REST pages (~6s per 1,000-row `executemany` page), while Task 4 (`etl_bronze_batch_to_silver`) streamed and upserted all `49,691` rows in ~5.2s. For a full-year initialization (~490k candles), Task 3's `executemany` cadence (~65–70 minutes) could later be sped up with `psycopg` `COPY` if needed, though it works reliably as-is.
 
 ## Kafka and persistence notes

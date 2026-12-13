@@ -4,6 +4,7 @@ import logging
 import os
 import uuid
 from datetime import date, datetime, time, timedelta, timezone
+from pathlib import Path
 
 from airflow.sdk import task
 
@@ -32,9 +33,31 @@ FIXED_INTERVAL_SECONDS = {
 SUPPORTED_INTERVALS = {*FIXED_INTERVAL_SECONDS, "1w", "1M"}
 
 
+def _configured_value(name, default=""):
+    """Read a setting from the live-mounted project .env, then process env.
+
+    Docker copies environment variables into a container at creation time.
+    Reading the mounted file on each task run makes later host edits visible
+    without restarting the Airflow services.
+    """
+    env_file = Path(os.environ.get("PROJECT_ENV_FILE", "/opt/airflow/project.env"))
+    if env_file.is_file():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+            key, separator, value = stripped.partition("=")
+            if separator and key.strip() == name:
+                value = value.strip()
+                if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+                    value = value[1:-1]
+                return value
+    return os.environ.get(name, default)
+
+
 def _comma_separated_setting(name, default):
-    """Read a non-empty comma-separated environment setting."""
-    raw_values = os.environ.get(name, default)
+    """Read a non-empty setting from the project config or process env."""
+    raw_values = _configured_value(name, default)
     values = [value.strip() for value in raw_values.split(",") if value.strip()]
     if name == "KLINE_SYMBOLS":
         values = [value.upper() for value in values]
@@ -45,9 +68,9 @@ def _comma_separated_setting(name, default):
 
 
 def _coverage_start_date(override=None):
-    """Use an explicit task override, configured date, or January 1 UTC."""
+    """Use an explicit task override, live config date, or January 1 UTC."""
     if override is None:
-        configured = os.environ.get("KLINE_COVERAGE_START_DATE", "").strip()
+        configured = _configured_value("KLINE_COVERAGE_START_DATE").strip()
     else:
         configured = str(override).strip()
     if not configured:

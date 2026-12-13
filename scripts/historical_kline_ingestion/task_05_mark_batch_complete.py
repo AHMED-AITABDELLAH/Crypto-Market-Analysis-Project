@@ -3,8 +3,8 @@
 from datetime import datetime, timedelta, timezone
 
 import psycopg
-from airflow.exceptions import AirflowFailException
 from airflow.sdk import task
+from airflow.sdk.exceptions import AirflowFailException
 
 from .database import connect_to_project_database, read_required_sql
 
