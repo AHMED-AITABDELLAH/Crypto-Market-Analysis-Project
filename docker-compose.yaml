@@ -214,6 +214,52 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  superset-init:
+    image: crypto-market-analysis-superset:6.1.0
+    build:
+      context: ./superset
+      dockerfile: Dockerfile
+    profiles: ["superset"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?Set SUPERSET_SECRET_KEY in .env}
+      SUPERSET_ADMIN_USERNAME: ${SUPERSET_ADMIN_USERNAME:-admin}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:?Set SUPERSET_ADMIN_PASSWORD in .env}
+      SUPERSET_ADMIN_EMAIL: ${SUPERSET_ADMIN_EMAIL:-admin@example.com}
+    volumes:
+      - superset_home:/app/superset_home
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        if [ ! -f /app/superset_home/.initialized ]; then
+          superset db upgrade &&
+          superset fab create-admin --username "$${SUPERSET_ADMIN_USERNAME}" --firstname Admin --lastname User --email "$${SUPERSET_ADMIN_EMAIL}" --password "$${SUPERSET_ADMIN_PASSWORD}" &&
+          superset init &&
+          touch /app/superset_home/.initialized;
+        fi
+
+  superset:
+    image: crypto-market-analysis-superset:6.1.0
+    build:
+      context: ./superset
+      dockerfile: Dockerfile
+    profiles: ["superset"]
+    depends_on:
+      superset-init:
+        condition: service_completed_successfully
+    environment:
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?Set SUPERSET_SECRET_KEY in .env}
+    ports:
+      - "8088:8088"
+    volumes:
+      - superset_home:/app/superset_home
+    command: ["/bin/sh", "-c", "superset run -h 0.0.0.0 -p 8088"]
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   airflow_home:
+  superset_home:
