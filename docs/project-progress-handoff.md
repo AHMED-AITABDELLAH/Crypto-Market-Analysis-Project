@@ -1,9 +1,9 @@
 # Crypto Market Analysis — Project Progress Handoff
 
-**Snapshot date:** 2026-12-05  
+**Snapshot date:** 2026-12-13  
 **Current branch:** `feature/Historical-worflow`
 
-This document records the project direction, verified work, current implementation, and remaining work. Historical ingestion (`005`–`011` SQL scripts and historical Bronze tables) is now **implemented and verified end-to-end** via the manual November 2026 test DAG.
+This document records the project direction, verified work, current implementation, and remaining work. Historical ingestion (`005`–`011` SQL scripts and historical Bronze tables) is **implemented and verified end-to-end**. The production DAG runs three times on scheduler startup; those startup checks found no gaps, and a later .env change to August 1 was applied by a successful 44,641-candle initialization.
 
 ## Project goal and working agreements
 
@@ -17,7 +17,7 @@ The project analyzes Binance Spot market data, starting with **BTCUSDT 1-minute 
 4. **Event-driven real-time orchestration:** Airflow's Kafka watcher was integrated with the existing real-time task flow. Compose health checks and service dependencies were adjusted so the producer waits for the Kafka watcher and scheduler. Warm `stop`/`up` restarts start faster than removing and recreating the whole stack with `down`.
 5. **Historical architecture & SQL implementation:** historical recovery was separated from the live path using `bronze.raw_historical_klines` and `bronze.historical_ingestion_batches`. All five Python tasks under `scripts/historical_kline_ingestion/` and SQL scripts `005`–`011` were implemented, along with the manual test DAG [test_historical_kline_dag.py](../airflow/dags/test_historical_kline_dag.py).
 6. **End-to-end verification (2026-12-05):** after applying the new historical Bronze tables to the existing `postgres_data` volume (resolving the 2026-12-04 `UndefinedTable` failure), `test_historical_kline_backfill` succeeded end-to-end in both `initialization` mode (`49,691` candles backfilled across 22 gap ranges) and `recovery` mode (`19` then `2` incremental candles). A full `silver.candles` audit confirmed `50,052` continuous `BTCUSDT 1m` closed candles (`2026-11-01 00:00:00Z` to `2026-12-05 18:11:00Z`) with `0` gaps, `0` duplicates, and `0` Bronze/Silver mismatches.
-7. **Automatic database initialization & historical DAG startup trigger (2026-12-05 / 2026-12-06):** updated `airflow-init` in [docker-compose.yaml](../docker-compose.yaml) to execute [001_initialize_database.sql](../database/001_initialize_database.sql) via `psycopg` (`DATABASE_URL`) before `airflow db migrate` on every `docker compose up`, without adding an extra service. During active development, new tables (e.g., Gold layer tables) are added directly to [001_initialize_database.sql](../database/001_initialize_database.sql) with `CREATE ... IF NOT EXISTS`; versioned migrations can be introduced later if existing tables need structural modifications. Also created [historical_kline_dag.py](../airflow/dags/historical_kline_dag.py) as a comments-only TODO file expecting `dag_id="historical_kline_ingestion"`, and updated `airflow-scheduler` in [docker-compose.yaml](../docker-compose.yaml) to unpause and trigger `historical_kline_ingestion` automatically on startup once defined.
+7. **Automatic database initialization & historical DAG startup trigger (2026-12-05 / 2026-12-06):** updated `airflow-init` in [docker-compose.yaml](../docker-compose.yaml) to execute [001_initialize_database.sql](../database/001_initialize_database.sql) via `psycopg` (`DATABASE_URL`) before `airflow db migrate` on every `docker compose up`, without adding an extra service. During active development, new tables (e.g., Gold layer tables) are added directly to [001_initialize_database.sql](../database/001_initialize_database.sql) with `CREATE ... IF NOT EXISTS`; versioned migrations can be introduced later if existing tables need structural modifications. Also created [historical_kline_dag.py](../airflow/dags/historical_kline_dag.py) as the implemented production DAG with `dag_id="historical_kline_ingestion"`; the scheduler startup hook now triggers it three times sequentially.
 
 Agreed working boundaries:
 
@@ -27,7 +27,7 @@ Agreed working boundaries:
 - All SQL files live under `database/` (`001_initialize_database.sql` for idempotent schema DDL, `002`–`011` for task queries); Python tasks load SQL from files and do not embed query text.
 - Historical records use a **separate Bronze table** from real-time Kafka events, so their different source metadata and formats cannot be confused.
 - Historical recovery must detect gaps inside the configured coverage range. Looking only at the latest timestamp is not enough.
-- The current coverage start defaults to January 1 of the current UTC year. Symbols, intervals, and coverage date are configured through environment variables.
+- The fallback coverage start defaults to January 1 of the current UTC year. Symbols, intervals, and coverage date are configured through environment variables. The current .env value is `KLINE_COVERAGE_START_DATE=2026-08-01`, which was confirmed by the later successful manual initialization run.
 
 ## Current real-time flow
 
@@ -65,7 +65,7 @@ The initializer [001_initialize_database.sql](../database/001_initialize_databas
 Although both share the `postgres` service, **market-data initialization is kept separate from Airflow's `airflow_metadata` schema**:
 
 - `airflow-init` in [docker-compose.yaml](../docker-compose.yaml) connects to `DATABASE_URL` via `psycopg` and executes [001_initialize_database.sql](../database/001_initialize_database.sql) before running `airflow db migrate` on every `docker compose up`.
-- This avoids adding a separate Docker service and ensures both new and existing `postgres_data` volumes receive new `CREATE ... IF NOT EXISTS` tables (such as upcoming Gold tables) automatically. If existing tables later require non-additive changes (`ALTER TABLE`, etc.), the project can shift to a versioned migration strategy. *(Note: `docker compose config --quiet` passed; live execution of this `airflow-init` hook will run on the next `docker compose up -d`.)*
+- This avoids adding a separate Docker service and ensures both new and existing `postgres_data` volumes receive new `CREATE ... IF NOT EXISTS` tables (such as upcoming Gold tables) automatically. If existing tables later require non-additive changes (`ALTER TABLE`, etc.), the project can shift to a versioned migration strategy. `docker compose config --quiet` passed, and `airflow-init` exited successfully during the 2026-12-13 scheduler restart.
 
 ### Agreed historical Bronze separation
 
@@ -113,14 +113,21 @@ Historical ETL runs in Python inside the Airflow task container (no Spark/PySpar
   - `manual__2026-12-05T18:12:01.526104+00:00` (`recovery`, batch `da6e3d55-02ea-4457-96c4-d120a4174c8e`): `2` incremental missing minutes recovered and marked `completed`.
 - **Database audit (2026-12-05):** `silver.candles` (`BTCUSDT 1m`) verified with `50,052` continuous closed rows (`2026-11-01 00:00:00+00` to `2026-12-05 18:11:00+00`), `0` missing minutes, `0` duplicates, `0` OHLCV/alignment/null anomalies, and `0` value mismatches against `bronze.raw_historical_klines` (`49,712` rows) or overlapping `bronze.raw_market_events` (`212` closed events).
 - **Remaining untested edge cases:**
-  - Live execution of `airflow-init` running [001_initialize_database.sql](../database/001_initialize_database.sql) before `airflow db migrate`, and `airflow-scheduler` triggering `historical_kline_ingestion` on startup (pending next `docker compose up -d`).
   - Fault-injection tests for invalid Bronze payloads (`invalid_candle_count > 0` and all-invalid batches) and mid-run retries/rollbacks in Task 4 / Task 5.
   - Non-blocking Airflow 3 deprecation warning in Task 4 and Task 5 logs: `airflow.exceptions.AirflowFailException` should be updated to `airflow.sdk.exceptions.AirflowFailException`.
 
+### Additional verification (2026-12-13)
+
+The three automatic scheduler-startup runs (`compose_startup_20261213T153247_1`, `compose_startup_20261213T153339_2`, and `compose_startup_20261213T153426_3`) all succeeded in `recovery` mode with no Silver gaps. Their task logs showed `raw_candle_count: 0` and no batch to ETL. The first run saw 149,252 `BTCUSDT 1m` Silver candles from the configured start (`2026-09-01T00:00:00Z`) through its target (`2026-12-13T15:31:00Z`); later runs advanced their target through 15:32Z and 15:33Z. No new rows were expected from these runs because Silver already contained the requested coverage.
+
+After changing `.env` to `KLINE_COVERAGE_START_DATE=2026-08-01`, the separate manual run `manual__2026-12-13T15:47:20.708219+00:00` read the new value and succeeded in `initialization` mode. It detected the full August gap and one missing minute at `2026-12-13T15:46:00Z`, fetched 44,641 raw candles in 46 Binance REST pages, ETL'd all 44,641 into Silver with zero invalid rows, and marked batch `031bf57e-e7b3-4b57-9461-6fc5f55498e7` completed. All five task states were `success`. This verifies that changing the mounted `.env` affects a subsequent DAG run without rebuilding the Airflow image.
+
+When inspecting results, keep the destinations straight: real-time Kafka payloads go to `bronze.raw_market_events`, historical REST payloads go to `bronze.raw_historical_klines`, and normalized candles from both workflows go to `silver.candles`. The automatic runs produced no new historical Bronze rows because they found no missing Silver candles; the later manual initialization produced the historical Bronze rows listed above.
+
+The `.env` file currently sets `KLINE_COVERAGE_START_DATE=2026-08-01`. The three startup runs used the preceding value (`2026-09-01`); the later manual run confirmed the August value was picked up.
+
 ## Next work, in order
 
-1. Start Docker and run `docker compose up -d` to verify `airflow-init` executes [001_initialize_database.sql](../database/001_initialize_database.sql) cleanly alongside `airflow db migrate` and `airflow-scheduler` triggers the placeholder `historical_kline_ingestion` DAG on startup.
-2. Have the production historical DAG owner implement the TODOs inside [historical_kline_dag.py](../airflow/dags/historical_kline_dag.py) (keeping `dag_id="historical_kline_ingestion"` so Compose startup continues to work), and optionally optimize Task 3 Bronze inserts with `psycopg` `COPY` for full-year backfills.
-3. Decide and implement the hands-free Kafka backlog fix for `realtime_kline_ingestion` (startup offset reset to `--to-latest` + lower `poll_interval`, or Airflow micro-batch drain).
-4. Update the deprecated `AirflowFailException` import in `task_04_etl_bronze_batch_to_silver.py` and `task_05_mark_batch_complete.py` to `airflow.sdk.exceptions.AirflowFailException`, and test invalid-row / retry fault paths.
-5. Design Gold layer tables (added to [001_initialize_database.sql](../database/001_initialize_database.sql) with `CREATE ... IF NOT EXISTS`, shifting to versioned migrations only if/when existing tables need structural edits), processed/anomaly Kafka topics, and anomaly detection as the next milestone.
+1. Decide and implement the hands-free Kafka backlog fix for `realtime_kline_ingestion` (startup offset reset to `--to-latest` plus a lower `poll_interval`, or an Airflow micro-batch drain).
+2. Update the deprecated `AirflowFailException` imports in `task_04_etl_bronze_batch_to_silver.py` and `task_05_mark_batch_complete.py` to `airflow.sdk.exceptions.AirflowFailException`, then test invalid-row and retry fault paths.
+3. Design Gold layer tables, processed/anomaly Kafka topics, and anomaly detection as the next milestone.
