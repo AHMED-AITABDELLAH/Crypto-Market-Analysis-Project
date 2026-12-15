@@ -24,6 +24,11 @@ mlflow.db
 logs/
 *.log
 data/
+ml/data/
+ml/models/
+mlruns/
+mlartifacts/
+mlflow.db
 
 # OS
 .DS_Store
