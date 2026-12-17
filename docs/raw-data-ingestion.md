@@ -1,105 +1,73 @@
-# Raw market data ingestion
+# Market data ingestion
 
-## Current flow
+## Real-time flow
 
-`services/binance/websocket_client.py` connects to Binance's BTCUSDT 1-minute
-kline stream and publishes each original message to Kafka topic
-`market.raw.spot.klines`. It reconnects after connection failures and keeps
-successful per-message delivery logs at debug level.
-
-Airflow's Kafka Triggerer will watch that topic using an `AssetWatcher`. Its
-message filter accepts only final kline updates (`k.x == true`) and forwards the
-original JSON with Kafka topic, partition, and offset. The three callable tasks
-under `scripts/realtime_kline_ingestion/` validate the candle,
-store the unchanged event in Bronze, then transform it into `silver.candles`.
-The DAG itself has not been added yet.
-
-Task scripts are grouped by DAG purpose. The current package is
-`realtime_kline_ingestion`; a future scheduled historical workflow can have a
-separate package such as `historical_kline_ingestion`. Compose mounts the root
-`scripts/` directory at `/opt/airflow/scripts`, so Airflow can import each
-purpose-specific package while the scripts stay outside the Airflow folder.
-The filter that runs before the DAG is `step_00_filter_closed_kline_event.py`.
-The tasks are prefixed `task_01`, `task_02`, and `task_03` to show validation,
-Bronze storage, and Silver ETL order. `database.py` is a shared helper for this
-package.
-
-## Ordered SQL files
-
-There is one database initializer: `database/001_initialize_database.sql`. It
-creates the `bronze`, `silver`, `gold`, and `airflow_metadata` schemas and the
-Bronze raw-events table. Add future schema and table initialization statements
-to this same file, in the order they should be applied. The first Silver table,
-`silver.candles`, is currently described there as a TODO for the database
-developer.
-
-The numbered task SQL files follow the processing order:
-
-1. `database/002_insert_raw_market_event.sql` — insert the unchanged event in
-   Bronze and return its row ID, including when the task is retried.
-2. `database/003_select_bronze_events_by_ids.sql` — retrieve the Bronze events
-   returned by step 1 for ETL.
-3. `database/004_upsert_silver_candle.sql` — store the normalized candle in
-   Silver using `(symbol, interval, open_time)` as its idempotency key.
-
-The three task SQL files currently contain comments only for the database
-developer. Python task code contains no SQL queries. Bronze and Silver task
-writes will not work until those SQL statements and the Silver table are
-implemented.
-
-`bronze.raw_market_events` stores event type, symbol, source, event and
-ingestion times, original JSONB payload, and Kafka topic/partition/offset. The
-initialization script is safe to rerun because schema, table, and index creation
-uses `IF NOT EXISTS`. PostgreSQL only runs mounted initialization scripts when
-it first creates an empty data volume. For an existing database, apply it
-manually without deleting the volume:
-
-```powershell
-docker compose up -d postgres
-docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/001_initialize_database.sql'
+```text
+Binance WebSocket
+    -> Kafka: market.raw.spot.klines
+    -> Airflow Kafka AssetWatcher (closed candles only)
+    -> validate payload
+    -> bronze.raw_market_events
+    -> normalize/upsert
+    -> silver.candles
+    -> gold.market_features
 ```
 
-The database developer should add the `silver.candles` table definition to
-`001_initialize_database.sql`. It needs `symbol`, `interval`, `open_time`,
-`close_time`, OHLC price columns, `volume`, and `is_closed`; use `TIMESTAMPTZ`
-for the candle times, exact numeric types for prices and volume, and a unique
-or primary key on `(symbol, interval, open_time)`.
+The WebSocket publisher sends each original BTCUSDT 1-minute Kline update to
+Kafka. Airflow filters for closed candles (`k.x == true`) before triggering the
+real-time DAG. The DAG and task code are in
+[`realtime_kline_dag.py`](../airflow/dags/realtime_kline_dag.py) and
+[`scripts/realtime_kline_ingestion/`](../scripts/realtime_kline_ingestion/).
+The Kafka event and its topic, partition, and offset are retained in Bronze;
+Silver stores normalized candles. Shared Gold feature generation runs only
+after Silver ETL succeeds.
 
-## Compose startup
+## Historical flow
 
-Copy `.env.example` to `.env` if needed and set a local PostgreSQL password
-using URL-safe characters (letters, numbers, and underscores):
+The production historical DAG is
+[`historical_kline_dag.py`](../airflow/dags/historical_kline_dag.py). On each
+run it reads the configured symbols, intervals, and coverage start, identifies
+missing closed candles from Silver, fetches those candles from Binance REST to
+`bronze.raw_historical_klines`, ETLs them into Silver, creates Gold features,
+and marks a non-empty batch complete. Historical REST rows use a separate
+Bronze table because they do not have Kafka coordinates.
+
+Historical and real-time writes converge on `silver.candles`, keyed by
+`(symbol, interval, open_time)`. Gap detection queries Silver, so an already
+present candle is not fetched again. A successful run may therefore report no
+work and insert no historical Bronze rows.
+
+## SQL files
+
+All application SQL lives in `database/`. The database initializer is
+[`001_initialize_database.sql`](../database/001_initialize_database.sql).
+Numbered files `002` through `016` contain SQL statements used by the real-time,
+historical, and feature-generation tasks. Task code loads these files rather
+than embedding SQL queries.
+
+## Docker Compose and database access
+
+Copy `.env.example` to `.env` when setting up a new checkout, review the local
+credentials, and start the stack:
 
 ```powershell
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-docker compose up --build
+docker compose up --build -d
 ```
 
-This starts Kafka, PostgreSQL, and the Binance WebSocket producer. It does not
-write events to Bronze until an event-driven DAG is added and enabled.
+Compose starts Kafka, PostgreSQL, the Binance publisher, Airflow, and MLflow.
+The Airflow scheduler triggers the historical DAG three times sequentially
+when its container starts. Re-running `docker compose up -d` while the
+scheduler is already running does not restart it and does not create another
+set of startup runs.
 
-The optional `airflow` profile adds Airflow 3.4.0 with Kafka provider 3.0.0. It
-includes the API server, scheduler, DAG processor, and Triggerer. `LocalExecutor`
-keeps this local setup free of Redis and a separate Celery worker. Airflow
-metadata is stored in `airflow_metadata`; project task queries use `bronze` and
-`silver`.
+PostgreSQL persists project data in the `postgres_data` volume. Inspect the
+three main candle tables with a database client:
 
-Start Airflow alongside the producer with:
+- `bronze.raw_market_events`: Kafka-sourced raw events.
+- `bronze.raw_historical_klines`: Binance REST historical candles.
+- `silver.candles`: normalized closed candles from both sources.
 
-```powershell
-docker compose --profile airflow up --build
-```
-
-Open the Airflow UI at `http://localhost:8080`. The Simple Auth Manager creates
-a development password; find it in the API server logs:
-
-```powershell
-docker compose logs airflow-api-server
-```
-
-The DAG is intentionally not included yet. When added, it should use
-`KafkaMessageQueueTrigger` with callback
-`scripts.realtime_kline_ingestion.step_00_filter_closed_kline_event.capture_closed_kline`,
-then chain the three task functions. The trigger consumes Kafka; the tasks
-process the event payload Airflow provides. The standalone Bronze consumer is
-no longer part of this workflow.
+Airflow's development UI is at `http://localhost:8080`; its development login
+is configured in Compose. MLflow's experiment UI is at
+`http://localhost:5000` by default. MLflow metadata and artifacts persist in
+the `mlflow_data` volume.

@@ -76,6 +76,8 @@ with DAG(
     schedule=[closed_kline_asset],
     start_date=None,
     catchup=False,
+    # A clean Airflow metadata database must start the Kafka watcher by default.
+    is_paused_upon_creation=False,
     max_active_runs=1,
     default_args=default_args,
     tags=["binance", "kafka", "bronze", "silver"],

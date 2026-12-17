@@ -1,21 +1,9 @@
-# Production historical Binance Kline ingestion and recovery DAG.
-#
-# TODO (teammate):
-# - Implement the production historical Airflow DAG in this file.
-# - Set dag_id="historical_kline_ingestion" so it matches the startup trigger
-#   configured in docker-compose.yaml.
-# - The production workflow runs historical ingestion, Gold feature generation,
-#   then marks the historical batch complete.
-# - Use the environment-configured coverage start date (do not pass a test
-#   override) and set max_active_runs=1 and catchup=False.
-
-
-
 """
 Production historical Binance Kline ingestion and recovery DAG.
 
 Workflow:
-1. Prepare execution context
+1. Prepare execution context (reads KLINE_SYMBOLS, KLINE_INTERVALS, and
+   KLINE_COVERAGE_START_DATE from environment)
 2. Find missing Kline ranges
 3. Fetch missing Klines from Binance REST API into Bronze
 4. Validate and upsert Bronze records into Silver
@@ -23,26 +11,23 @@ Workflow:
 6. Mark the historical batch as complete
 """
 
-import pendulum
+from datetime import timedelta
 
+import pendulum
 from airflow.sdk import DAG, task
 
 from scripts.historical_kline_ingestion.task_01_prepare_execution_context import (
     prepare_historical_execution_context,
 )
-
 from scripts.historical_kline_ingestion.task_02_find_missing_ranges import (
     find_missing_ranges,
 )
-
 from scripts.historical_kline_ingestion.task_03_fetch_klines_to_bronze import (
     fetch_klines_to_bronze,
 )
-
 from scripts.historical_kline_ingestion.task_04_etl_bronze_batch_to_silver import (
     etl_bronze_batch_to_silver,
 )
-
 from scripts.historical_kline_ingestion.task_05_mark_batch_complete import (
     mark_batch_complete,
 )
@@ -55,6 +40,12 @@ def feature_generation_task(batch_context, etl_result):
     return generate_historical_features(batch_context.get("batch_id"), etl_result)
 
 
+default_args = {
+    "owner": "ahmed",
+    "retries": 2,
+    "retry_delay": timedelta(seconds=30),
+}
+
 with DAG(
     dag_id="historical_kline_ingestion",
     description=(
@@ -65,6 +56,7 @@ with DAG(
     schedule=None,
     catchup=False,
     max_active_runs=1,
+    default_args=default_args,
     tags=[
         "binance",
         "historical",
