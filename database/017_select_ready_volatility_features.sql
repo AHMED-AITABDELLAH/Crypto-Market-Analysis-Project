@@ -5,6 +5,8 @@ SELECT
     open_time,
     feature_set_version,
     feature_ready,
+    segment_id,
+    volume,
     return_1m,
     return_5m,
     return_15m,

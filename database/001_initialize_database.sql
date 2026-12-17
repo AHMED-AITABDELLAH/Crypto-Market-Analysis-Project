@@ -156,10 +156,13 @@ CREATE TABLE IF NOT EXISTS gold.market_predictions (
     model_name TEXT NOT NULL,
     model_version TEXT NOT NULL,
     prediction TEXT NOT NULL,
+    prediction_value DOUBLE PRECISION,
     confidence DOUBLE PRECISION CHECK (confidence BETWEEN 0 AND 1),
+    scoring_context TEXT NOT NULL DEFAULT 'legacy_unclassified',
     predicted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (
-        symbol, interval, open_time, feature_set_version, model_name, model_version
+        symbol, interval, open_time, feature_set_version, model_name, model_version,
+        scoring_context
     ),
     CONSTRAINT fk_market_predictions_features
         FOREIGN KEY (symbol, interval, open_time, feature_set_version)
@@ -171,6 +174,8 @@ CREATE TABLE IF NOT EXISTS gold.market_predictions (
 
 CREATE INDEX IF NOT EXISTS idx_market_predictions_model_time
     ON gold.market_predictions (model_name, model_version, open_time DESC);
+CREATE INDEX IF NOT EXISTS idx_market_predictions_context_time
+    ON gold.market_predictions (scoring_context, open_time DESC);
 
 CREATE TABLE IF NOT EXISTS gold.market_anomalies (
     symbol TEXT NOT NULL,
@@ -181,9 +186,12 @@ CREATE TABLE IF NOT EXISTS gold.market_anomalies (
     model_version TEXT NOT NULL,
     anomaly_score DOUBLE PRECISION NOT NULL,
     reason TEXT,
+    scoring_context TEXT NOT NULL DEFAULT 'legacy_unclassified',
+    mlflow_run_id TEXT,
     detected_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (
-        symbol, interval, open_time, feature_set_version, model_name, model_version
+        symbol, interval, open_time, feature_set_version, model_name, model_version,
+        scoring_context
     ),
     CONSTRAINT fk_market_anomalies_features
         FOREIGN KEY (symbol, interval, open_time, feature_set_version)
@@ -195,3 +203,5 @@ CREATE TABLE IF NOT EXISTS gold.market_anomalies (
 
 CREATE INDEX IF NOT EXISTS idx_market_anomalies_model_time
     ON gold.market_anomalies (model_name, model_version, open_time DESC);
+CREATE INDEX IF NOT EXISTS idx_market_anomalies_context_time
+    ON gold.market_anomalies (scoring_context, open_time DESC);
