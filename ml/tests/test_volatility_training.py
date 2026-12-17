@@ -167,16 +167,33 @@ def test_training_uses_only_model_features_and_logs_model_baseline_and_lineage(m
         (artifact_path, path)
     )
     fake_mlflow.active_run = lambda: SimpleNamespace(info=SimpleNamespace(run_id="mock-run"))
+    fake_mlflow.xgboost = SimpleNamespace(
+        log_model=lambda **kwargs: SimpleNamespace(registered_model_version="1")
+    )
     monkeypatch.setitem(sys.modules, "xgboost", fake_xgboost)
     monkeypatch.setitem(sys.modules, "mlflow", fake_mlflow)
 
-    result = train_volatility_regressor(split, tracking_uri="sqlite:///mock.db")
+    predictions = []
+    result = train_volatility_regressor(
+        split,
+        tracking_uri="sqlite:///mock.db",
+        prediction_writer=lambda records: predictions.extend(records) or len(records),
+    )
 
     assert result.model_name == MODEL_NAME
     assert result.mlflow_run_id == "mock-run"
+    assert result.registered_model_version == "1"
+    assert result.persisted_prediction_rows == len(split.test)
+    assert len(predictions) == len(split.test)
+    assert {record["scoring_context"] for record in predictions} == {"historical_test"}
+    assert {record["open_time"] for record in predictions} == {
+        value.to_pydatetime() for value in split.test["open_time"]
+    }
     assert "test_xgb_mae" in result.metrics
     assert "test_persistence_mae" in result.metrics
     assert logged["params"]["horizon_minutes"] == VOLATILITY_HORIZON_MINUTES
     assert logged["params"]["feature_set_version"] == FEATURE_SET_VERSION
+    assert logged["params"]["num_boost_round"] == 500
+    assert logged["params"]["early_stopping_rounds"] == 30
     assert logged["tags"]["task"] == "volatility_regression"
     assert {artifact_path for artifact_path, _ in logged["artifacts"]} == {"model", "metadata"}

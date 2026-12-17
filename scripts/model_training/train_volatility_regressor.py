@@ -9,6 +9,7 @@ import os
 from ml.targets.volatility import build_volatility_dataset, chronological_split
 from ml.training.volatility_data import load_volatility_training_frames
 from ml.training.volatility_regression import train_volatility_regressor
+from ml.training.prediction_store import write_market_predictions
 
 
 def main() -> None:
@@ -31,7 +32,11 @@ def main() -> None:
     features, candles = load_volatility_training_frames(symbols=symbols)
     dataset = build_volatility_dataset(features, candles)
     split = chronological_split(dataset)
-    result = train_volatility_regressor(split, tracking_uri=args.tracking_uri)
+    result = train_volatility_regressor(
+        split,
+        tracking_uri=args.tracking_uri,
+        prediction_writer=write_market_predictions,
+    )
     print(json.dumps(result.__dict__, sort_keys=True))
 
 

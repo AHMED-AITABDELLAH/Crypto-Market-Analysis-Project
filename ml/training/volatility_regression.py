@@ -6,12 +6,13 @@ import json
 import tempfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import numpy as np
 import pandas as pd
 
 from ml.features.feature_engineering import FEATURE_SET_VERSION, MODEL_FEATURES
+from ml.training.model_registry import log_registered_xgboost_model
 from ml.targets.volatility import (
     TARGET_COLUMN,
     TARGET_DEFINITION,
@@ -43,11 +44,13 @@ EARLY_STOPPING_ROUNDS = 30
 class VolatilityTrainingResult:
     model_name: str
     mlflow_run_id: str
+    registered_model_version: str | None
     best_iteration: int
     train_rows: int
     validation_rows: int
     test_rows: int
     metrics: dict[str, float]
+    persisted_prediction_rows: int
 
 
 def regression_metrics(actual: np.ndarray, predicted: np.ndarray) -> dict[str, float]:
@@ -78,6 +81,7 @@ def train_volatility_regressor(
     split: ChronologicalSplit,
     *,
     tracking_uri: str,
+    prediction_writer: Callable[[list[dict]], int] | None = None,
 ) -> VolatilityTrainingResult:
     """Fit on train, select rounds using validation, then evaluate test once.
 
@@ -178,6 +182,8 @@ def train_volatility_regressor(
             "train_rows": len(split.train),
             "validation_rows": len(split.validation),
             "test_rows": len(split.test),
+            "num_boost_round": NUM_BOOST_ROUNDS,
+            "early_stopping_rounds": EARLY_STOPPING_ROUNDS,
             "best_iteration": best_iteration,
             "booster_parameters": json.dumps(BOOSTER_PARAMETERS, sort_keys=True),
             "split_ranges": json.dumps(split_metadata, sort_keys=True),
@@ -208,14 +214,39 @@ def train_volatility_regressor(
             metadata_path.write_text(json.dumps(artifact_metadata, indent=2), encoding="utf-8")
             mlflow.log_artifact(str(model_path), artifact_path="model")
             mlflow.log_artifact(str(metadata_path), artifact_path="metadata")
+        registered_version = log_registered_xgboost_model(
+            mlflow,
+            booster=booster,
+            model_name=MODEL_NAME,
+            model_artifact_name="registered_model",
+            input_example=train_x.head(5),
+        )
         run_id = mlflow.active_run().info.run_id
 
+    prediction_records = [
+        {
+            "symbol": row.symbol,
+            "interval": row.interval,
+            "open_time": row.open_time.to_pydatetime(),
+            "feature_set_version": row.feature_set_version,
+            "model_name": MODEL_NAME,
+            "model_version": registered_version,
+            "prediction": repr(float(prediction)),
+            "prediction_value": float(prediction),
+            "confidence": None,
+            "scoring_context": "historical_test",
+        }
+        for row, prediction in zip(split.test.itertuples(index=False), test_prediction)
+    ]
+    persisted = prediction_writer(prediction_records) if prediction_writer else 0
     return VolatilityTrainingResult(
         model_name=MODEL_NAME,
         mlflow_run_id=run_id,
+        registered_model_version=registered_version,
         best_iteration=best_iteration,
         train_rows=len(split.train),
         validation_rows=len(split.validation),
         test_rows=len(split.test),
         metrics=metrics,
+        persisted_prediction_rows=persisted,
     )
