@@ -1,6 +1,6 @@
 # Shared Feature Definitions
 
-**Feature set version:** `v1`  
+**Feature set version:** `v1`<br>
 **Input:** closed `silver.candles` rows for the `1m` interval. All rolling calculations are ordered by `symbol, open_time` and restart at each missing-minute gap.
 
 Returns use close-to-close simple percentage changes. Rolling standard deviations use the sample standard deviation (`ddof=1`) and are not annualized. EMA uses `adjust=False`. Wilder smoothing is seeded with the first full window's arithmetic mean and then recursively updated with `alpha=1/period`. Windows include the current candle and use only current and earlier observations.

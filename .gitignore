@@ -7,6 +7,10 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
+mlruns/
+mlflow.db
+
+
 # IDE
 .idea/
 .vscode/
@@ -19,8 +23,7 @@ __pycache__/
 # Logs and generated data
 logs/
 *.log
-data/
-ml/data/
+/data/
 ml/models/
 mlruns/
 mlartifacts/

@@ -1,6 +1,6 @@
 # Crypto Market Analysis: Project Progress Handoff
 
-**Snapshot date:** 2026-12-13  
+**Snapshot date:** 2026-12-13<br>
 **Working branch:** `feature/Historical-worflow`
 
 This document describes the current repository state after merging the Gold
