@@ -1,0 +1,33 @@
+{
+  "model_name": "isolation_forest_market_anomaly_detector",
+  "feature_set_version": "v1",
+  "feature_names": "[\"return_1m\", \"return_5m\", \"return_15m\", \"return_60m\", \"price_to_SMA_20\", \"EMA_9_to_EMA_21\", \"RSI_14\", \"MACD_pct\", \"MACD_signal_pct\", \"realized_vol_5m\", \"realized_vol_15m\", \"realized_vol_60m\", \"ATR_14_pct\", \"volume_change\", \"volume_zscore\", \"high_low_range\", \"body_size\", \"candle_dir\", \"upper_wick\", \"lower_wick\", \"bollinger_width\", \"bollinger_position\"]",
+  "random_seed": 42,
+  "training_rows": 356410,
+  "validation_rows": 76374,
+  "test_rows": 76374,
+  "training_start": "2026-01-01T01:00:00+00:00",
+  "training_end": "2026-09-05T13:09:00+00:00",
+  "validation_start": "2026-09-05T13:10:00+00:00",
+  "validation_end": "2026-10-28T14:03:00+00:00",
+  "test_start": "2026-10-28T14:04:00+00:00",
+  "test_end": "2026-12-20T17:22:00+00:00",
+  "selection_proxy": "validation Jaccard overlap with rule-based detector; no ground truth labels",
+  "selected_n_estimators": 100,
+  "selected_max_samples": 256,
+  "selected_contamination": 0.02,
+  "validation_threshold": 0.5380307673795379,
+  "score_convention": "higher_is_more_anomalous; score=-score_samples",
+  "comparison_metrics": {
+    "validation_rule_overlap_jaccard": 0.07353420195439739,
+    "validation_anomaly_rate": 0.020006808599785268,
+    "test_isolation_forest_anomaly_rate": 0.1556157854767329,
+    "test_rule_anomaly_rate": 0.11729122476235368,
+    "test_rule_isolation_overlap_jaccard": 0.1486910994764398,
+    "test_if_event_share_also_flagged_by_rules": 0.2270088346655448,
+    "test_rule_event_share_flagged_by_if": 0.3011832998437151,
+    "test_score_spearman_on_rule_events": 0.26327036501649026,
+    "test_score_mean": 0.4492319189365255,
+    "test_score_p95": 0.649571460794313
+  }
+}

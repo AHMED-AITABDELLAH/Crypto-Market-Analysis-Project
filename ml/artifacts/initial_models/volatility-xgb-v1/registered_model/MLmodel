@@ -1,0 +1,49 @@
+artifact_path: mlflow-artifacts:/1/models/m-6d44de4400aa4668a4bf66a9ed973908/artifacts
+flavors:
+  python_function:
+    data: model.ubj
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.xgboost
+    python_version: 3.14.6
+  xgboost:
+    code: null
+    data: model.ubj
+    model_class: xgboost.core.Booster
+    model_format: ubj
+    xgb_version: 3.4.1
+is_signature_from_type_hint: false
+mlflow_version: 3.12.1
+model_id: m-6d44de4400aa4668a4bf66a9ed973908
+model_size_bytes: 426808
+model_uuid: m-6d44de4400aa4668a4bf66a9ed973908
+prompts: null
+run_id: 81d854b296714145bf458cf30c72d919
+saved_input_example_info:
+  artifact_path: input_example.json
+  pandas_orient: split
+  serving_input_path: serving_input_example.json
+  type: dataframe
+signature:
+  inputs: '[{"type": "double", "name": "return_1m", "required": true}, {"type": "double",
+    "name": "return_5m", "required": true}, {"type": "double", "name": "return_15m",
+    "required": true}, {"type": "double", "name": "return_60m", "required": true},
+    {"type": "double", "name": "price_to_SMA_20", "required": true}, {"type": "double",
+    "name": "EMA_9_to_EMA_21", "required": true}, {"type": "double", "name": "RSI_14",
+    "required": true}, {"type": "double", "name": "MACD_pct", "required": true}, {"type":
+    "double", "name": "MACD_signal_pct", "required": true}, {"type": "double", "name":
+    "realized_vol_5m", "required": true}, {"type": "double", "name": "realized_vol_15m",
+    "required": true}, {"type": "double", "name": "realized_vol_60m", "required":
+    true}, {"type": "double", "name": "ATR_14_pct", "required": true}, {"type": "double",
+    "name": "volume_change", "required": true}, {"type": "double", "name": "volume_zscore",
+    "required": true}, {"type": "double", "name": "high_low_range", "required": true},
+    {"type": "double", "name": "body_size", "required": true}, {"type": "long", "name":
+    "candle_dir", "required": true}, {"type": "double", "name": "upper_wick", "required":
+    true}, {"type": "double", "name": "lower_wick", "required": true}, {"type": "double",
+    "name": "bollinger_width", "required": true}, {"type": "double", "name": "bollinger_position",
+    "required": true}]'
+  outputs: '[{"type": "float", "required": true}]'
+  params: null
+type_hint_from_example: false
+utc_time_created: '2026-12-20 18:08:13.545699'
