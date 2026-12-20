@@ -3,7 +3,6 @@ Comparaison FINALE des modèles — la dernière étape avant le rapport.
 
 Principe : un critère de sélection PAR TÂCHE, défini à l'avance :
   direction  -> test_macro_f1  (max)   [métrique principale du plan]
-  volatility -> test_qlike     (min)   [QLIKE plus petit = meilleur]
   regime     -> silhouette     (max)   [+ stabilité ARI affichée]
 
 Sortie : un CSV de comparaison par tâche + best_models.csv (les champions).
@@ -21,11 +20,6 @@ TASKS = {
         "cols": ["params.model", "metrics.test_macro_f1", "metrics.test_accuracy",
                  "metrics.test_precision_macro", "metrics.test_recall_macro",
                  "metrics.test_roc_auc_macro_ovr", "metrics.test_log_loss"],
-    },
-    "volatility_prediction": {
-        "primary": "metrics.test_qlike", "higher_is_better": False,   # min !
-        "cols": ["params.model", "metrics.test_qlike", "metrics.test_rmse_log",
-                 "metrics.test_mae_log", "metrics.test_r2_log"],
     },
     "market_regime": {
         "primary": "metrics.silhouette", "higher_is_better": True,

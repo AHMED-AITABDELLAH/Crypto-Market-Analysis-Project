@@ -23,8 +23,7 @@ mlflow.db
 # Logs and generated data
 logs/
 *.log
-data/
-ml/data/
+/data/
 ml/models/
 mlruns/
 mlartifacts/

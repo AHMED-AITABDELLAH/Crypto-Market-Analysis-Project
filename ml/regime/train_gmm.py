@@ -14,10 +14,10 @@ from sklearn.preprocessing import StandardScaler
 from ml.config import RANDOM_STATE
 from ml.data.load_data import load_market_features
 from ml.data.prepare_data import clean_dataset
-from ml.regime.prepare_dataset import make_regime_dataset, REGIME_FEATURES
-from ml.regime.evaluate import (clustering_metrics, stability_ari,
-                                cluster_profile, name_clusters,
-                                reference_labels, coherence_ari)
+from ml.training.regime_data import make_regime_dataset, REGIME_FEATURES
+from ml.evaluation.regime_evaluation import (clustering_metrics, stability_ari,
+                                             cluster_profile, name_clusters,
+                                             reference_labels, coherence_ari)
 
 ARTIFACTS = Path(__file__).resolve().parents[1] / "artifacts" / "regime"
 
