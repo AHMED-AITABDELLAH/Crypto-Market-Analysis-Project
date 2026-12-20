@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "CryptoMarket"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "46d5aac1-5cc0-4f28-8da2-afad607a2bb1"
+  }
+}

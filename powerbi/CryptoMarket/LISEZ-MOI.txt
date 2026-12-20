@@ -1,0 +1,8 @@
+PROJET POWER BI - Crypto Market Live Monitor
+
+1. Power BI Desktop > Fichier > Options > Fonctionnalites en preversion :
+   cochez "Enregistrer en tant que projet Power BI (.pbip)" puis redemarrez (si l'option existe).
+2. Dezippez ce dossier, puis Fichier > Ouvrir > Parcourir et ouvrez CryptoMarket.pbip.
+3. A la premiere ouverture, saisissez vos identifiants PostgreSQL (base de donnees) quand Power BI les demande.
+4. Ajoutez les 3 filtres decrits dans la reponse de Claude (60 dernieres minutes, N premiers = 8, actualisation auto).
+5. Fichier > Enregistrer sous pour obtenir un .pbix si vous le souhaitez.

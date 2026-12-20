@@ -1,0 +1,280 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.2.0/schema.json",
+  "displayName": "Signet 1",
+  "name": "87b28f9a33ddb55c7aac",
+  "options": {
+    "targetVisualNames": [],
+    "preserveNewVisualVisibility": true
+  },
+  "explorationState": {
+    "version": "1.3",
+    "activeSection": "PageLive",
+    "sections": {
+      "PageLive": {
+        "visualContainers": {
+          "0bfd63ed00e34dc7bef6": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "objects": {}
+            }
+          },
+          "184f9acf04354011ab3e": {
+            "filters": {
+              "byExpr": [
+                {
+                  "name": "1a2db479923c562ee893",
+                  "type": "Advanced",
+                  "expression": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "candles"
+                        }
+                      },
+                      "Property": "Plus haut 24h"
+                    }
+                  },
+                  "howCreated": 0
+                }
+              ]
+            },
+            "singleVisual": {
+              "visualType": "card",
+              "objects": {}
+            }
+          },
+          "386af356ac7b49d9b70d": {
+            "filters": {
+              "byExpr": [
+                {
+                  "name": "a1907d131ff0c02b8267",
+                  "type": "Advanced",
+                  "expression": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "candles"
+                        }
+                      },
+                      "Property": "Volume dernière bougie"
+                    }
+                  },
+                  "howCreated": 0
+                }
+              ]
+            },
+            "singleVisual": {
+              "visualType": "card",
+              "objects": {}
+            }
+          },
+          "58d06408850749c1a879": {
+            "filters": {
+              "byExpr": [
+                {
+                  "name": "385cc5a3f41511eba74a",
+                  "type": "Categorical",
+                  "expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "candles"
+                        }
+                      },
+                      "Property": "open_time"
+                    }
+                  },
+                  "howCreated": 0
+                },
+                {
+                  "name": "7d4acddca717e50a1dae",
+                  "type": "Advanced",
+                  "expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "candles"
+                        }
+                      },
+                      "Property": "close_price"
+                    }
+                  },
+                  "howCreated": 0
+                },
+                {
+                  "name": "0d9ae5bb57e20507b11c",
+                  "type": "Advanced",
+                  "expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "candles"
+                        }
+                      },
+                      "Property": "volume"
+                    }
+                  },
+                  "howCreated": 0
+                }
+              ]
+            },
+            "singleVisual": {
+              "visualType": "tableEx",
+              "objects": {},
+              "orderBy": [
+                {
+                  "Direction": 2,
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "candles"
+                        }
+                      },
+                      "Property": "open_time"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "6a8c685fd6da4adeb361": {
+            "filters": {
+              "byExpr": [
+                {
+                  "name": "d0815bb61bf795bc3c3c",
+                  "type": "Advanced",
+                  "expression": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "candles"
+                        }
+                      },
+                      "Property": "Plus bas 24h"
+                    }
+                  },
+                  "howCreated": 0
+                }
+              ]
+            },
+            "singleVisual": {
+              "visualType": "card",
+              "objects": {}
+            }
+          },
+          "999ae240044d4fcab7ae": {
+            "filters": {
+              "byExpr": [
+                {
+                  "name": "d169b9a3ea84b471d8a1",
+                  "type": "Advanced",
+                  "expression": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "candles"
+                        }
+                      },
+                      "Property": "Dernière mise à jour"
+                    }
+                  },
+                  "howCreated": 0
+                }
+              ]
+            },
+            "singleVisual": {
+              "visualType": "card",
+              "objects": {}
+            }
+          },
+          "9bd1c60d322545baa1b9": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "objects": {}
+            }
+          },
+          "b742d3b2dcd84e66bb7a": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "objects": {}
+            }
+          },
+          "bcf4280bf5e1406d8f37": {
+            "singleVisual": {
+              "visualType": "textbox",
+              "objects": {}
+            }
+          },
+          "ef04b4b718a64652ad03": {
+            "filters": {
+              "byExpr": [
+                {
+                  "name": "0fa4d1560ffcaf26b4d4",
+                  "type": "Advanced",
+                  "expression": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "candles"
+                        }
+                      },
+                      "Property": "Dernier prix"
+                    }
+                  },
+                  "howCreated": 0
+                }
+              ]
+            },
+            "singleVisual": {
+              "visualType": "card",
+              "objects": {}
+            }
+          },
+          "ef1287bd85304eaaa3d9": {
+            "filters": {
+              "byExpr": [
+                {
+                  "name": "a7e92e3b101b36915386",
+                  "type": "Advanced",
+                  "expression": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "candles"
+                        }
+                      },
+                      "Property": "Variation %"
+                    }
+                  },
+                  "howCreated": 0
+                }
+              ]
+            },
+            "singleVisual": {
+              "visualType": "card",
+              "objects": {}
+            }
+          }
+        }
+      }
+    },
+    "objects": {
+      "merge": {
+        "outspacePane": [
+          {
+            "properties": {
+              "expanded": {
+                "expr": {
+                  "Literal": {
+                    "Value": "false"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

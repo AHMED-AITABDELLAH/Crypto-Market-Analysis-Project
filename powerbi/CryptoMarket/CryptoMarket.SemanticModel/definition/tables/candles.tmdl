@@ -1,0 +1,129 @@
+table candles
+	lineageTag: 06e8629b-3126-42e2-9634-651fac302ad3
+
+	measure 'Dernier prix' =
+			VAR t = MAX ( candles[close_time] )
+			RETURN
+			    CALCULATE ( MAX ( candles[close_price] ), candles[close_time] = t )
+		formatString: #,0.00
+		lineageTag: 3918060c-39c8-4738-905a-02dc84a79ce9
+
+	measure 'Prix précédent' =
+			VAR t = MAX ( candles[close_time] )
+			VAR tPrev = CALCULATE ( MAX ( candles[close_time] ), candles[close_time] < t )
+			RETURN
+			    CALCULATE ( MAX ( candles[close_price] ), candles[close_time] = tPrev )
+		formatString: #,0.00
+		lineageTag: d7ee5dca-0715-4cb1-99ca-79f4d8399a02
+
+	measure 'Variation %' = DIVIDE ( [Dernier prix] - [Prix précédent], [Prix précédent] )
+		formatString: +0.00%;-0.00%;0.00%
+		lineageTag: 21243a5d-273d-4f35-8e6b-7044738b66fb
+
+	measure 'Couleur variation' = IF ( [Variation %] >= 0, "#22C55E", "#EF4444" )
+		lineageTag: 72794f75-65c2-4f68-af92-e7021ee6fdd6
+
+	measure 'Volume dernière bougie' =
+			VAR t = MAX ( candles[close_time] )
+			RETURN
+			    CALCULATE ( SUM ( candles[volume] ), candles[close_time] = t )
+		formatString: #,0.00
+		lineageTag: 84cbfc2f-f75e-423a-9f1f-99ee6988895d
+
+	measure 'Plus haut 24h' =
+			VAR t = MAX ( candles[close_time] )
+			RETURN
+			    CALCULATE ( MAX ( candles[high_price] ), candles[close_time] > t - 1 )
+		formatString: #,0.00
+		lineageTag: 51f77f86-0cee-4ddb-95cf-c8b65080266f
+
+	measure 'Plus bas 24h' =
+			VAR t = MAX ( candles[close_time] )
+			RETURN
+			    CALCULATE ( MIN ( candles[low_price] ), candles[close_time] > t - 1 )
+		formatString: #,0.00
+		lineageTag: 57e02b28-5f90-4e1e-987d-06c969954eb7
+
+	measure 'Prix close' = MAX ( candles[close_price] )
+		formatString: #,0.00
+		lineageTag: 07440de1-2a1e-4aa2-9940-02e03ff69491
+
+	measure 'Dernière mise à jour' = "Last update " & FORMAT ( MAX ( candles[close_time] ), "HH:mm:ss" )
+		lineageTag: 26876778-89dd-418e-a31c-59bd7192efc1
+
+	column symbol
+		dataType: string
+		lineageTag: 989f0641-ff18-4009-a120-ed41da5a2643
+		summarizeBy: none
+		sourceColumn: symbol
+
+	column interval
+		dataType: string
+		lineageTag: c5007742-87b7-416e-8056-7c5cecbc9899
+		summarizeBy: none
+		sourceColumn: interval
+
+	column open_time
+		dataType: dateTime
+		formatString: yyyy-MM-dd HH:mm:ss
+		lineageTag: cdbc550e-0e52-4a5e-afb2-a7bf93e3446d
+		summarizeBy: none
+		sourceColumn: open_time
+
+	column close_time
+		dataType: dateTime
+		formatString: yyyy-MM-dd HH:mm:ss
+		lineageTag: 2cd27e25-30d1-4b7c-9770-a2b7e04bc5b0
+		summarizeBy: none
+		sourceColumn: close_time
+
+	column open_price
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 92c231b2-d031-48a3-86d8-c28a4b20b382
+		summarizeBy: none
+		sourceColumn: open_price
+
+	column high_price
+		dataType: double
+		formatString: #,0.00
+		lineageTag: b3b3661d-543c-4756-b477-b811b0c67482
+		summarizeBy: none
+		sourceColumn: high_price
+
+	column low_price
+		dataType: double
+		formatString: #,0.00
+		lineageTag: c7b24a8d-64d9-4af0-951a-ca9e20f348ef
+		summarizeBy: none
+		sourceColumn: low_price
+
+	column close_price
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 3d2aa259-89ea-4137-84e7-e96d263982ea
+		summarizeBy: none
+		sourceColumn: close_price
+
+	column volume
+		dataType: double
+		formatString: #,0.00000000
+		lineageTag: 939f687b-beab-414e-8e5a-32f7681a458c
+		summarizeBy: sum
+		sourceColumn: volume
+
+	column is_closed
+		dataType: boolean
+		lineageTag: 48fc94ce-825f-4741-afbc-aaa2cb4d4009
+		summarizeBy: none
+		sourceColumn: is_closed
+
+	partition candles = m
+		mode: directQuery
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "crypto_market"),
+				    silver_candles = Source{[Schema="silver",Item="candles"]}[Data]
+				in
+				    silver_candles
+
