@@ -1,1 +1,1 @@
-"""Command line entry points for model training."""
+"""Offline model training commands, separate from live Airflow ingestion."""

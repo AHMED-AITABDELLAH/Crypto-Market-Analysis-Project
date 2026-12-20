@@ -161,7 +161,7 @@ services:
         python -c "import os, pathlib, psycopg;
         root = pathlib.Path('/opt/airflow/database');
         conn = psycopg.connect(os.environ['DATABASE_URL'], autocommit=True);
-        [conn.execute((root / name).read_text(encoding='utf-8')) for name in ('001_initialize_database.sql', '012_gold_market_features.sql')];
+        [conn.execute((root / name).read_text(encoding='utf-8')) for name in ('001_initialize_database.sql', '012_gold_market_features.sql', '019_model_output_lineage.sql')];
         conn.close()" && airflow db migrate
     restart: "no"
 

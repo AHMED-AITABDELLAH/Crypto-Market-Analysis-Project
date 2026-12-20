@@ -1,1 +1,1 @@
-"""Target construction for supervised models."""
+"""Supervised target construction kept separate from Gold model features."""

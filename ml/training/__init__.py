@@ -1,1 +1,1 @@
-"""Dataset builders used to train direction and regime models."""
+"""Offline training and evaluation for supervised market models."""
