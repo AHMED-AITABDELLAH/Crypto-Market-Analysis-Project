@@ -14,7 +14,7 @@ def build_regime_features(df: pd.DataFrame) -> pd.DataFrame:
         group = df.loc[positions]
         result.loc[positions, "regime_return"] = group["return_1m"].rolling(SMOOTH_WINDOW).mean()
         result.loc[positions, "regime_vol"] = group["realized_vol_60m"]
-        result.loc[positions, "regime_momentum"] = group["ema_9_to_ema_21"].rolling(SMOOTH_WINDOW).mean()
+        result.loc[positions, "regime_momentum"] = group["EMA_9_to_EMA_21"].rolling(SMOOTH_WINDOW).mean()
         result.loc[positions, "regime_volume"] = group["volume_zscore"].rolling(SMOOTH_WINDOW).mean()
     return result
 

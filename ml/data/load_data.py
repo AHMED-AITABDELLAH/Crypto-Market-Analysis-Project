@@ -7,6 +7,15 @@ import os
 import pandas as pd
 from sqlalchemy import create_engine, text
 
+from ml.features.feature_engineering import MODEL_FEATURES
+
+# The Gold table stores snake_case columns; select them under the CamelCase
+# MODEL_FEATURES names so training and live scoring share one convention.
+_FEATURE_SELECT = ", ".join(
+    f"{name.lower()} AS {name}" if name.lower() != name else name
+    for name in MODEL_FEATURES
+)
+
 
 def load_market_features(symbols: list[str] | None = None) -> pd.DataFrame:
     """Load ready v1 feature rows, ordered by symbol and time."""
@@ -14,14 +23,8 @@ def load_market_features(symbols: list[str] | None = None) -> pd.DataFrame:
     if not database_url:
         raise RuntimeError("DATABASE_URL must be set to load market features")
 
-    query = """SELECT symbol, open_time, open_price, high_price, low_price,
-                      close_price, volume, return_1m, return_5m, return_15m,
-                      return_60m, price_to_sma_20, ema_9_to_ema_21, rsi_14,
-                      macd_pct, macd_signal_pct, realized_vol_5m,
-                      realized_vol_15m, realized_vol_60m, atr_14_pct,
-                      volume_change, volume_zscore, high_low_range, body_size,
-                      candle_dir, upper_wick, lower_wick, bollinger_width,
-                      bollinger_position
+    query = f"""SELECT symbol, open_time, open_price, high_price, low_price,
+                      close_price, volume, {_FEATURE_SELECT}
                FROM gold.market_features
                WHERE feature_ready = TRUE AND feature_set_version = 'v1'"""
     params: dict[str, object] = {}

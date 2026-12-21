@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import pandas as pd
 
-from ml.config import FEATURE_COLUMNS, TRAIN_RATIO, VAL_RATIO
+from ml.config import TRAIN_RATIO, VAL_RATIO
+from ml.features.feature_engineering import MODEL_FEATURES
 
 
 def clean_dataset(df: pd.DataFrame) -> pd.DataFrame:
-    required = {"symbol", "open_time", "close_price", *FEATURE_COLUMNS}
+    required = {"symbol", "open_time", "close_price", *MODEL_FEATURES}
     missing = sorted(required.difference(df.columns))
     if missing:
         raise ValueError(f"Market feature data is missing columns: {', '.join(missing)}")
@@ -16,7 +17,7 @@ def clean_dataset(df: pd.DataFrame) -> pd.DataFrame:
     result["open_time"] = pd.to_datetime(result["open_time"], utc=True)
     result = result.sort_values(["symbol", "open_time"], kind="mergesort")
     result = result.drop_duplicates(["symbol", "open_time"], keep="last")
-    result = result.dropna(subset=["close_price", *FEATURE_COLUMNS])
+    result = result.dropna(subset=["close_price", *MODEL_FEATURES])
     return result.reset_index(drop=True)
 
 
