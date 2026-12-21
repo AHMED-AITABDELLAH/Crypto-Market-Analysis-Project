@@ -13,7 +13,7 @@ import pandas as pd
 
 from ml.anomalies.isolation_forest.rules import RuleConfig, score_rule_anomalies
 from ml.features.feature_engineering import FEATURE_SET_VERSION, MODEL_FEATURES
-from ml.training.model_registry import mlflow_flavor, registered_version_from_info
+from ml.tracking.model_registry import mlflow_flavor, registered_version_from_info
 
 MODEL_NAME = "isolation_forest_market_anomaly_detector"
 EXPERIMENT_NAME = "crypto-market-anomaly-isolation-forest"
