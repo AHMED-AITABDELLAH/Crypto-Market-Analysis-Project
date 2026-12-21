@@ -13,11 +13,12 @@ Use these responsibilities when organizing future changes:
 
 ```text
 ml/data/          Load and validate rows
+ml/features/      Shared, past-only feature engineering (single feature contract)
 ml/targets/       Define supervised answers from historical outcomes
 ml/direction/     Direction model implementations
 ml/volatility/    Volatility model implementations
 ml/regime/        Regime clustering implementations
-ml/anomaly/       Anomaly scoring and evaluation
+ml/anomalies/     Anomaly scoring and evaluation
 ml/evaluation/    Shared comparisons and target-specific metric helpers
 ml/training/      Training dataset builders and shared training utilities
 ml/tracking/      MLflow settings, runs, registry versions and aliases
@@ -44,12 +45,12 @@ code belongs under `services/`.
   future candles to be closed, consecutive, and within the same time horizon.
 - `ml/evaluation/direction_evaluation.py` reports macro-F1, accuracy, precision,
   recall, ROC-AUC, and log loss.
-- `ml/evaluation/volatility_evaluation.py` reports log-target RMSE, MAE, and
-  R-squared, plus QLIKE on the variance scale.
+- `ml/evaluation/volatility_evaluation.py` reports MAE, RMSE, and R-squared
+  in the target scale via `regression_metrics`.
 - `ml/evaluation/regime_evaluation.py` reports clustering quality and stability.
-- `ml/anomaly/evaluate.py` provides anomaly evaluation helpers. Without
-  confirmed anomaly labels, agreement with rule detections is a proxy, not
-  ground-truth accuracy.
+- `ml/anomalies/isolation_forest/validate.py` and the replay modules provide
+  anomaly evaluation helpers. Without confirmed anomaly labels, agreement with
+  rule detections is a proxy, not ground-truth accuracy.
 
 The following consistency fixes are now in the code:
 
@@ -57,14 +58,18 @@ The following consistency fixes are now in the code:
    later, so a missing-minute gap does not create a target.
 2. `ml/evaluation/comparison.py` ranks direction candidates by validation
    macro-F1, regime candidates by validation silhouette, and volatility
-   candidates by validation QLIKE. Test metrics remain in the comparison
+   candidates by validation MAE. Test metrics remain in the comparison
    report for final context but are not the selection criterion.
 3. Canonical direction, regime, and volatility metric implementations live in
-   `ml/evaluation/`. Older `ml/direction/evaluate.py` and
-   `ml/regime/evaluate.py` paths remain small compatibility imports so existing
-   callers do not break.
+   `ml/evaluation/`; the shared volatility regression metrics moved to
+   `ml/evaluation/volatility_evaluation.py`.
 4. Shared MLflow URI/experiment setup and model-registry helpers live in
    `ml/tracking/`; existing training callers use those shared helpers.
+5. Training and live scoring share the CamelCase `MODEL_FEATURES` contract from
+   `ml/features/feature_engineering.py` (the Gold loaders select the snake_case
+   table columns under those names). Direction and regime models registered
+   before this unification need one retraining run so their stored feature
+   names match the live scorer.
 
 Direction training compares Logistic Regression and XGBoost. Regime training
 compares K-Means and Gaussian Mixture. Volatility uses the XGBoost regressor.
@@ -135,7 +140,7 @@ The migration makes `scoring_context` part of each output table's composite key.
 
 ### Rule baseline
 
-`ml.anomaly.rule_replay` scores a bounded historical range using only earlier candles for its references. Calculations restart at feature segment boundaries.
+`ml.anomalies.isolation_forest.rule_replay` scores a bounded historical range using only earlier candles for its references. Calculations restart at feature segment boundaries.
 
 Defaults are configurable through `.env`:
 
@@ -147,7 +152,7 @@ Defaults are configurable through `.env`:
 Example:
 
 ```powershell
-python -m ml.anomaly.rule_replay `
+python -m ml.anomalies.isolation_forest.rule_replay `
   --symbol BTCUSDT `
   --start "2026-10-21T19:09:00Z" `
   --end "2026-12-12T15:42:00Z"
@@ -157,19 +162,15 @@ Only detected events are written, with `scoring_context = 'historical_replay'`.
 
 ### Isolation Forest
 
-`ml.anomaly.train_isolation_forest_cli` fits on the earliest 70% of ready BTCUSDT feature rows, evaluates candidates on the next 15%, and scores the final 15% once. It tests estimator counts, sample sizes, and 1%/2% contamination thresholds. Since there are no verified anomaly labels, validation agreement with the rule detector is only a selection proxy; it is not an accuracy measure. The threshold is stored on the registered model, and the score convention is `-score_samples`, so larger values always mean more anomalous.
+`scripts/ml_model_retraining/task_10_train_anomaly.py` (Airflow `ml_retraining_dag`) fits on the earliest 70% of ready BTCUSDT feature rows, evaluates candidates on the next 15%, and scores the final 15% once. It tests estimator counts, sample sizes, and 1%/2% contamination thresholds. Since there are no verified anomaly labels, validation agreement with the rule detector is only a selection proxy; it is not an accuracy measure. The threshold is stored on the registered model, and the score convention is `-score_samples`, so larger values always mean more anomalous.
 
 Example:
 
-```powershell
-python -m ml.anomaly.train_isolation_forest_cli --symbol BTCUSDT
-```
-
-The command tracks and registers `isolation_forest_market_anomaly_detector`, compares rule and Isolation Forest rates/overlap/ranks on the same held-out rows, writes only held-out detected events, and prints representative high-score events. No ground-truth performance claim is made.
+Training runs through `scripts/ml_model_retraining/task_10_train_anomaly.py` in the Airflow `ml_retraining_dag`. It tracks and registers `isolation_forest_market_anomaly_detector`, compares rule and Isolation Forest rates/overlap/ranks on the same held-out rows, writes only held-out detected events, and prints representative high-score events. No ground-truth performance claim is made.
 
 ## Real-time anomaly scoring logic
 
-`ml.anomaly.realtime_scoring.score_anomaly_keys()` accepts ready Gold candle keys and scores them with the same rules used by historical detection. If a pinned Isolation Forest version and accessible MLflow registry are configured, it scores that model too; a load failure falls back to rules. This code does not change or hook into the Kafka/Airflow DAG and never trains a model during scoring. Its outputs use `scoring_context = 'live'` and retain candle, feature-set, detector version, and (for ML) source run lineage.
+`ml.anomalies.isolation_forest.realtime_scoring.score_anomaly_keys()` accepts ready Gold candle keys and scores them with the same rules used by historical detection. If a pinned Isolation Forest version and accessible MLflow registry are configured, it scores that model too; a load failure falls back to rules. This code does not change or hook into the Kafka/Airflow DAG and never trains a model during scoring. Its outputs use `scoring_context = 'live'` and retain candle, feature-set, detector version, and (for ML) source run lineage.
 
 Set these values in the scoring process environment for live ML scoring:
 
@@ -183,7 +184,7 @@ The tracking endpoint and artifact store must be reachable by both training and 
 To replay a bounded historical period through the same scoring code:
 
 ```powershell
-python -m ml.anomaly.replay `
+python -m ml.anomalies.isolation_forest.replay `
   --symbol BTCUSDT `
   --start "2026-12-01T00:00:00Z" `
   --end "2026-12-01T06:00:00Z"
@@ -197,7 +198,7 @@ Replay writes use `scoring_context = 'historical_replay'`, separate from live ro
 
 ```powershell
 python -m ml.training.run_rolling_robustness --symbols BTCUSDT --test-windows 3
-python -m ml.anomaly.report_recent_outputs --days 1 --limit 100
+python -m ml.anomalies.isolation_forest.report_recent_outputs --days 1 --limit 100
 ```
 
 The recent-output report includes prediction/anomaly type, candle time, model and feature versions, scoring context, values, confidence/score, and detector reason.
