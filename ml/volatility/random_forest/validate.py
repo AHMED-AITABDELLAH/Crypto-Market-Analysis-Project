@@ -1,5 +1,5 @@
 """Validation metric helpers for the Random Forest volatility candidate."""
-from ml.volatility.xgboost.trainer import regression_metrics
+from ml.evaluation.volatility_evaluation import regression_metrics
 
 def validate(actual, predicted):
     """Calculate regression metrics on validation rows."""

@@ -3,15 +3,11 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 
 import pandas as pd
 
+from ml.config import SQL_DIRECTORY
 from ml.targets.volatility import VOLATILITY_HORIZON_MINUTES
-
-SQL_DIRECTORY = Path(
-    os.environ.get("SQL_DIRECTORY", Path(__file__).resolve().parents[2] / "database")
-)
 
 
 def _read_required_sql(filename: str) -> str:

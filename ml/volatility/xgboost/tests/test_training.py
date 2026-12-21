@@ -14,9 +14,9 @@ from ml.targets.volatility import (
     chronological_split,
     select_model_features,
 )
+from ml.evaluation.volatility_evaluation import regression_metrics
 from ml.volatility.xgboost.trainer import (
     MODEL_NAME,
-    regression_metrics,
     train_volatility_regressor,
 )
 

@@ -1,5 +1,5 @@
 """Final holdout metrics for a volatility candidate."""
-from ml.volatility.xgboost.trainer import regression_metrics
+from ml.evaluation.volatility_evaluation import regression_metrics
 
 def evaluate_test(actual, predicted):
     """Calculate final metrics on the untouched test rows."""

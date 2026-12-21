@@ -144,7 +144,11 @@ def test_mlflow_sklearn_model_bundle_round_trips(tmp_path):
     model = RandomForestRegressor(n_estimators=5, random_state=42, n_jobs=1)
     model.fit(matrix, split.train[TARGET_COLUMN].to_numpy(dtype=float))
     model_path = tmp_path / "random_forest_model"
-    mlflow_sklearn.save_model(sk_model=model, path=str(model_path))
+    mlflow_sklearn.save_model(
+        sk_model=model,
+        path=str(model_path),
+        skops_trusted_types=["sklearn.tree._tree.Tree"],
+    )
     loaded_model = mlflow_sklearn.load_model(str(model_path))
 
     actual = model.predict(select_model_features(split.test).head(5))

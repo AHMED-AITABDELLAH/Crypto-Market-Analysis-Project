@@ -20,7 +20,7 @@ from ml.targets.volatility import (
     ChronologicalSplit,
     select_model_features,
 )
-from ml.volatility.xgboost.trainer import regression_metrics
+from ml.evaluation.volatility_evaluation import regression_metrics
 
 MODEL_NAME = "random_forest_volatility_regressor"
 EXPERIMENT_NAME = "crypto-volatility-regression-random-forest-15m"
@@ -209,6 +209,7 @@ def train_random_forest_volatility(
             sk_model=model,
             name="random_forest_model",
             input_example=train_x.head(5),
+            skops_trusted_types=["sklearn.tree._tree.Tree"],
         )
         active_run = mlflow.active_run()
         if active_run is None:

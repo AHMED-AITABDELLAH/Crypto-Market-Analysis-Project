@@ -8,6 +8,8 @@ import numpy as np
 import pandas as pd
 
 from ml.anomalies.isolation_forest.rules import RuleConfig, score_rule_anomalies
+from ml.config import TRAIN_RATIO, VAL_RATIO
+from ml.evaluation.volatility_evaluation import regression_metrics
 from ml.features.feature_engineering import FEATURE_SET_VERSION, MODEL_FEATURES
 from ml.targets.volatility import (
     TARGET_COLUMN as VOLATILITY_TARGET_COLUMN,
@@ -19,7 +21,6 @@ from ml.volatility.xgboost.trainer import (
     BOOSTER_PARAMETERS,
     EARLY_STOPPING_ROUNDS,
     NUM_BOOST_ROUNDS,
-    regression_metrics,
 )
 
 
@@ -130,8 +131,8 @@ def run_rolling_robustness(
         times = pd.DatetimeIndex(ready["open_time"].drop_duplicates().sort_values())
         if len(times) < 3:
             raise ValueError("not enough ready feature timestamps for anomaly partitions")
-        train_cutoff = times[int(len(times) * 0.70)]
-        validation_cutoff = times[int(len(times) * 0.85)]
+        train_cutoff = times[int(len(times) * TRAIN_RATIO)]
+        validation_cutoff = times[int(len(times) * (TRAIN_RATIO + VAL_RATIO))]
         anomaly_train = ready.loc[ready["open_time"] < train_cutoff]
         anomaly_validation = ready.loc[
             ready["open_time"].ge(train_cutoff) & ready["open_time"].lt(validation_cutoff)

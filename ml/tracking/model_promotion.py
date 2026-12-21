@@ -11,6 +11,7 @@ from sklearn.pipeline import Pipeline
 
 from ml.evaluation.comparison import TASKS, compare_task
 from ml.tracking.mlflow_config import configure_tracking
+from ml.tracking.model_registry import registered_version_from_info
 
 MODEL_NAMES = {
     "direction_classification": "price_direction_classifier",
@@ -45,17 +46,7 @@ def _register_sklearn_model(model, model_name: str, input_example=None) -> str:
             registered_model_name=model_name,
             input_example=input_example,
         )
-        version = getattr(info, "registered_model_version", None)
-        if version is None:
-            active = mlflow.active_run()
-            versions = mlflow.MlflowClient().search_model_versions(
-                f"name='{model_name}'"
-            )
-            run_id = active.info.run_id
-            matching = [item for item in versions if item.run_id == run_id]
-            if not matching:
-                raise RuntimeError(f"Could not resolve registered version for {model_name}.")
-            version = max(matching, key=lambda item: int(item.version)).version
+        version = registered_version_from_info(mlflow, model_name, info)
     mlflow.MlflowClient().set_registered_model_alias(
         name=model_name,
         alias="champion",

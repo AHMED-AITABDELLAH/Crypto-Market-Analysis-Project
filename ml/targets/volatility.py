@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from ml.config import TRAIN_RATIO, VAL_RATIO
 from ml.features.feature_engineering import FEATURE_SET_VERSION, MODEL_FEATURES
 
 VOLATILITY_HORIZON_MINUTES = 15
@@ -143,8 +144,8 @@ def select_model_features(dataset: pd.DataFrame) -> pd.DataFrame:
 def chronological_split(
     dataset: pd.DataFrame,
     *,
-    train_fraction: float = 0.70,
-    validation_fraction: float = 0.15,
+    train_fraction: float = TRAIN_RATIO,
+    validation_fraction: float = VAL_RATIO,
 ) -> ChronologicalSplit:
     """Split in timestamp order and purge targets crossing each split boundary."""
     _require_columns(dataset, {*KEY_COLUMNS, TARGET_END_COLUMN, TARGET_COLUMN}, "dataset")

@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 
 import pandas as pd
 
-SQL_DIRECTORY = Path(
-    os.environ.get("SQL_DIRECTORY", Path(__file__).resolve().parents[3] / "database")
-)
+from ml.config import SQL_DIRECTORY
 
 
 def load_ready_anomaly_features(
