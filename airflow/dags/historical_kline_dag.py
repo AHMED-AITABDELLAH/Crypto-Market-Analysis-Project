@@ -14,7 +14,7 @@ Workflow:
 from datetime import timedelta
 
 import pendulum
-from airflow.sdk import DAG, task
+from airflow.sdk import DAG
 
 from scripts.historical_kline_ingestion.task_01_prepare_execution_context import (
     prepare_historical_execution_context,
@@ -28,16 +28,12 @@ from scripts.historical_kline_ingestion.task_03_fetch_klines_to_bronze import (
 from scripts.historical_kline_ingestion.task_04_etl_bronze_batch_to_silver import (
     etl_bronze_batch_to_silver,
 )
-from scripts.historical_kline_ingestion.task_05_mark_batch_complete import (
+from scripts.historical_kline_ingestion.task_05_generate_gold_features import (
+    generate_historical_gold_features_task,
+)
+from scripts.historical_kline_ingestion.task_06_mark_batch_complete import (
     mark_batch_complete,
 )
-from scripts.feature_generation.generate_features import generate_historical_features
-
-
-@task(retries=3, retry_delay=pendulum.duration(seconds=30))
-def feature_generation_task(batch_context, etl_result):
-    """Write Gold features before a historical ingestion batch is completed."""
-    return generate_historical_features(batch_context.get("batch_id"), etl_result)
 
 
 default_args = {
@@ -83,8 +79,8 @@ with DAG(
     # Task 04: Validate Bronze records and upsert them into Silver.
     etl_result = etl_bronze_batch_to_silver(batch_context)
 
-    # Task 05: Generate Gold rows; this task only runs after successful Silver ETL.
-    feature_result = feature_generation_task(batch_context, etl_result)
+    # Task 05: Generate Gold rows after successful Silver ETL.
+    feature_result = generate_historical_gold_features_task(batch_context, etl_result)
 
     # Task 06: Mark the historical batch complete only after Gold succeeds.
     completion_result = mark_batch_complete(feature_result)

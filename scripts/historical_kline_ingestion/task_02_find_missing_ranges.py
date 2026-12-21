@@ -1,10 +1,10 @@
-"""Ask the database for compact ranges of missing closed Silver candles."""
+﻿"""Ask the database for compact ranges of missing closed Silver candles."""
 
 from datetime import datetime, timezone
 
 from airflow.sdk import task
 
-from .database import connect_to_project_database, read_required_sql
+from services.database.connection import connect_to_project_database, read_required_sql
 
 
 def _parse_utc(value, field_name):

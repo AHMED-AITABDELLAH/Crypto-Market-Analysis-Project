@@ -9,6 +9,7 @@ __pycache__/
 
 mlruns/
 mlflow.db
+ml/artifacts/
 
 
 # IDE
@@ -32,3 +33,6 @@ mlflow.db
 # OS
 .DS_Store
 Thumbs.db
+
+# Local Qoder CLI configuration
+.qoder/

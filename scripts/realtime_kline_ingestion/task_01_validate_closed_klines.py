@@ -1,4 +1,4 @@
-"""Airflow task that validates closed Binance Spot kline event envelopes."""
+﻿"""Airflow task that validates closed Binance Spot kline event envelopes."""
 
 from decimal import Decimal, InvalidOperation
 

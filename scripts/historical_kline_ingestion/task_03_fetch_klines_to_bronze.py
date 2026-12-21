@@ -1,4 +1,4 @@
-"""Fetch missing Binance REST Klines and store raw candles in historical Bronze."""
+﻿"""Fetch missing Binance REST Klines and store raw candles in historical Bronze."""
 
 import json
 import logging
@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 from airflow.sdk import task
 from psycopg.types.json import Jsonb
 
-from .database import connect_to_project_database, read_required_sql
+from services.database.connection import connect_to_project_database, read_required_sql
 
 
 logger = logging.getLogger(__name__)

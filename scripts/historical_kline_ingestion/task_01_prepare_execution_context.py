@@ -1,4 +1,4 @@
-"""Prepare the settings and Silver coverage context for historical Klines."""
+﻿"""Prepare the settings and Silver coverage context for historical Klines."""
 
 import logging
 import os
@@ -8,7 +8,7 @@ from pathlib import Path
 
 from airflow.sdk import task
 
-from .database import connect_to_project_database, read_required_sql
+from services.database.connection import connect_to_project_database, read_required_sql
 
 
 logger = logging.getLogger(__name__)

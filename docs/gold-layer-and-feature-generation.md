@@ -44,7 +44,7 @@ Each calculation is sorted by symbol and `open_time`. Missing minutes are not fi
 
 ## Reusable execution job
 
-The implementation lives in `ml/features/feature_engineering.py`; the reusable database job is `scripts/feature_generation/generate_features.py`. The job:
+Feature calculations live in `ml/features/feature_engineering.py`; the reusable database job is `services/database/feature_generation.py`. Numbered Airflow tasks call this service from their DAG-specific folders. The job:
 
 1. Resolves target candle keys from the historical batch's Bronze records or the real-time task's Bronze event IDs, joined to successfully written closed Silver candles.
 2. Groups target candles into contiguous 1-minute ranges, splits long ranges into chunks, and fetches only each affected window plus 250 preceding closed candles.
@@ -66,18 +66,18 @@ The upsert key prevents duplicates. A ready record cannot be replaced by an inco
 2. Find missing ranges.
 3. Fetch historical candles into Bronze.
 4. Validate and upsert the batch into Silver.
-5. Run `feature_generation_task` for the Silver candles associated with the historical batch.
+5. Run `task_05_generate_gold_features.py` for Silver candles in the historical batch.
 6. Mark the batch complete.
 
 Because batch completion consumes the feature task's XCom result, the batch is not marked complete if Gold generation fails. A run with no historical gap produces no feature work and completes through the existing no-work path.
 
 ### Real-time DAG
 
-`realtime_kline_ingestion` remains event-driven by the existing Kafka `AssetWatcher`. It still filters for closed Binance events before task execution; no WebSocket loop was added to an Airflow task. Its chain is now validate → store Bronze → ETL Silver → `feature_generation_task`. The feature task receives only the event IDs from that DAG run and uses earlier Silver rows only as calculation context.
+`realtime_kline_ingestion` remains event-driven by the existing Kafka `AssetWatcher`. It still filters for closed Binance events before task execution; no WebSocket loop was added to an Airflow task. Its chain is now validate → store Bronze → ETL Silver → `task_04_generate_gold_features.py`. The feature task receives only the event IDs from that DAG run and uses earlier Silver rows only as calculation context.
 
 ## Migration and operations
 
-`database/012_gold_market_features.sql` is an idempotent schema migration. `database/013`–`016` hold the historical target query, real-time target query, context query, and idempotent upsert used by the job. The Compose Airflow init service applies `001_initialize_database.sql` followed by `012_gold_market_features.sql` on startup, so an existing PostgreSQL volume also receives the migration. The Airflow services mount `ml/`, `scripts/`, and `database/`, and Airflow requirements include pandas and NumPy for the shared feature implementation.
+`database/012_gold_market_features.sql` is an idempotent schema migration. `database/013`–`016` hold the historical target query, real-time target query, context query, and idempotent upsert used by the job. The Compose Airflow init service applies `001_initialize_database.sql` followed by `012_gold_market_features.sql` on startup, so an existing PostgreSQL volume also receives the migration. The Airflow services mount `ml/`, `scripts/`, `services/`, and `database/`, and Airflow requirements include pandas and NumPy for the shared feature implementation.
 
 For a database that is already running, apply the migration from the project root:
 

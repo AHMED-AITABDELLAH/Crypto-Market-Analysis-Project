@@ -22,6 +22,7 @@ x-airflow-common: &airflow-common
     DATABASE_URL: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}"
     SQL_DIRECTORY: /opt/airflow/database
     MLFLOW_TRACKING_URI: http://mlflow:5000
+    KAFKA_TOPIC_PREDICTIONS: market.processed.predictions
     # Historical tasks read current Kline values from the mounted project .env.
     PROJECT_ENV_FILE: /opt/airflow/project.env
     # Compose values remain fallbacks if a Kline key is missing from the file.
@@ -38,6 +39,8 @@ x-airflow-common: &airflow-common
     - ./.env:/opt/airflow/project.env:ro
     # Mount root-level, purpose-grouped scripts for DAG and Triggerer imports.
     - ./scripts:/opt/airflow/scripts:ro
+    # Shared database/prediction integration code is outside the task scripts.
+    - ./services:/opt/airflow/services:ro
     - ./database:/opt/airflow/database:ro
     # Share the same feature implementation with Airflow task and DAG processes.
     - ./ml:/opt/airflow/ml:ro
@@ -68,8 +71,8 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
     healthcheck:
-      # Mark Kafka healthy only after the raw candle topic can be ensured.
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --if-not-exists --topic market.raw.spot.klines --partitions 1 --replication-factor 1"]
+      # Ensure both ingestion and prediction topics exist before dependents start.
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --if-not-exists --topic market.raw.spot.klines --partitions 1 --replication-factor 1 && /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --if-not-exists --topic market.processed.predictions --partitions 1 --replication-factor 1"]
       interval: 5s
       timeout: 10s
       retries: 12

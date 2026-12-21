@@ -1,4 +1,0 @@
-task,best_model,run_name,run_id,primary_metric,value
-direction_classification,LogisticRegression,logreg_v1,98d9da5c475c4ad2887eb0e5ea3f378b,test_macro_f1,0.44855986696839584
-volatility_prediction,XGBRegressor,xgboost_regressor_h60,5fe544ee32d049a9a16c1ce464086168,test_qlike,0.40033156117042207
-market_regime,KMeans,kmeans_k3,95b7159a484b47018232b3c399d06a17,silhouette,0.38541821629160483

@@ -7,7 +7,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ml.anomaly.rules import RuleConfig, score_rule_anomalies
+from ml.anomalies.isolation_forest.rules import RuleConfig, score_rule_anomalies
 from ml.features.feature_engineering import FEATURE_SET_VERSION, MODEL_FEATURES
 from ml.targets.volatility import (
     TARGET_COLUMN as VOLATILITY_TARGET_COLUMN,
@@ -15,7 +15,7 @@ from ml.targets.volatility import (
     chronological_split,
     select_model_features,
 )
-from ml.training.volatility_regression import (
+from ml.volatility.xgboost.trainer import (
     BOOSTER_PARAMETERS,
     EARLY_STOPPING_ROUNDS,
     NUM_BOOST_ROUNDS,
@@ -210,3 +210,5 @@ def json_dumps(value) -> str:
     import json
 
     return json.dumps(value, separators=(",", ":"))
+
+

@@ -1,6 +1,111 @@
 # Model Training and Anomaly Detection
 
-This document covers the active XGBoost volatility model and the anomaly detectors. The standalone real-time scoring logic is not connected to the Airflow DAG.
+This document covers the model contracts and the training/live-scoring tasks connected to Airflow.
+
+## Model code responsibilities and cleanup direction
+
+The project has four output types: price direction, volatility, market regime,
+and anomalies. Direction and volatility are supervised targets. Regime is
+unsupervised clustering, and anomaly detection is a separate detector; neither
+uses the same target-label/evaluation contract as direction or volatility.
+
+Use these responsibilities when organizing future changes:
+
+```text
+ml/data/          Load and validate rows
+ml/targets/       Define supervised answers from historical outcomes
+ml/direction/     Direction model implementations
+ml/volatility/    Volatility model implementations
+ml/regime/        Regime clustering implementations
+ml/anomaly/       Anomaly scoring and evaluation
+ml/evaluation/    Shared comparisons and target-specific metric helpers
+ml/training/      Training dataset builders and shared training utilities
+ml/tracking/      MLflow settings, runs, registry versions and aliases
+
+scripts/          Numbered Airflow tasks grouped by DAG folder
+airflow/dags/     Task order, dependencies, schedules and retries
+database/         SQL contracts and migrations
+```
+
+Avoid adding a second implementation of a metric just to re-export it from a
+different module. Keep one source of truth and have callers import it.
+Model implementations and direct experimentation entry points belong in `ml/`.
+`scripts/` holds numbered task modules imported by Airflow; shared integration
+code belongs under `services/`.
+
+### Current target and evaluation contracts
+
+- `ml/targets/direction_target.py` compares the close at time `t` with the
+  close 15 rows later. It labels returns at or below -0.1% as `DOWN`, at or
+  above +0.1% as `UP`, and returns strictly between those limits as
+  `SIDEWAYS`.
+- `ml/targets/volatility.py` labels each ready feature row with the sample
+  standard deviation of the next 15 one-minute returns. It requires all 15
+  future candles to be closed, consecutive, and within the same time horizon.
+- `ml/evaluation/direction_evaluation.py` reports macro-F1, accuracy, precision,
+  recall, ROC-AUC, and log loss.
+- `ml/evaluation/volatility_evaluation.py` reports log-target RMSE, MAE, and
+  R-squared, plus QLIKE on the variance scale.
+- `ml/evaluation/regime_evaluation.py` reports clustering quality and stability.
+- `ml/anomaly/evaluate.py` provides anomaly evaluation helpers. Without
+  confirmed anomaly labels, agreement with rule detections is a proxy, not
+  ground-truth accuracy.
+
+The following consistency fixes are now in the code:
+
+1. Direction labels check that the candle 15 rows later is exactly 15 minutes
+   later, so a missing-minute gap does not create a target.
+2. `ml/evaluation/comparison.py` ranks direction candidates by validation
+   macro-F1, regime candidates by validation silhouette, and volatility
+   candidates by validation QLIKE. Test metrics remain in the comparison
+   report for final context but are not the selection criterion.
+3. Canonical direction, regime, and volatility metric implementations live in
+   `ml/evaluation/`. Older `ml/direction/evaluate.py` and
+   `ml/regime/evaluate.py` paths remain small compatibility imports so existing
+   callers do not break.
+4. Shared MLflow URI/experiment setup and model-registry helpers live in
+   `ml/tracking/`; existing training callers use those shared helpers.
+
+Direction training compares Logistic Regression and XGBoost. Regime training
+compares K-Means and Gaussian Mixture. Volatility uses the XGBoost regressor.
+Anomaly training evaluates one Isolation Forest detector; causal
+rules remain available as the cold-start fallback.
+
+### Intended Airflow workflows
+
+Training and live scoring are separate workflows. Ingestion continues writing
+Bronze/Silver/Gold data if a trained model is not available. The previously
+committed generated artifacts were removed from Git; live tasks use registered
+MLflow `champion` aliases when available and cleanly skip missing supervised
+models. Anomaly scoring uses causal rules until its Isolation Forest champion
+is registered. No generated local model artifacts are required in Git.
+
+```text
+Retraining:
+prepare historical data
+  ├─ train direction candidate 1 ─┐
+  ├─ train direction candidate 2 ─┴─ compare on validation ─ register winner
+  ├─ train volatility candidates ─── compare on validation ─ register winner
+  ├─ train regime candidates ─────── compare clustering results ─ register winner
+  └─ train/evaluate anomaly detector ─────────────────────────── register detector
+
+Prediction after Gold feature generation:
+select ready feature row
+  ├─ predict direction ─┐
+  ├─ predict volatility ┤
+  ├─ classify regime ───┼─ publish prediction/anomaly events to Kafka
+  └─ score anomalies ───┘                 └─ save output history to PostgreSQL
+```
+
+The graphs are implemented by `airflow/dags/ml_retraining_dag.py` and the
+prediction tail of `airflow/dags/realtime_kline_dag.py`. Candidate wrappers
+remain in the existing `ml/` training and anomaly modules. Numbered Airflow
+task wrappers live under
+`scripts/ml_model_retraining/` and `scripts/realtime_kline_ingestion/`; shared
+live scoring integration is in `services/predictions/live_prediction_service.py`,
+and model promotion is in `ml/tracking/model_promotion.py`. The
+prediction event contract is JSON-serializable and shared across all four
+output branches.
 
 ## Supervised models
 
@@ -16,7 +121,7 @@ The regression output is stored in `prediction_value` and retains its text repre
 
 ## Database migration
 
-`database/019_model_output_lineage.sql` adds the numeric prediction, scoring context, and anomaly run ID fields without deleting existing rows. Legacy rows are marked `legacy_unclassified`; the migration does not guess which old predictions were test or live output. `database/001_initialize_database.sql` contains the matching fresh-install schema. Apply migration 019 manually to an existing database using the command below.
+`database/019_model_output_lineage.sql` adds the numeric prediction, scoring context, and anomaly run ID fields without deleting existing rows. Legacy rows are marked `legacy_unclassified`; the migration does not guess which old predictions were test or live output. `database/001_initialize_database.sql` contains the matching fresh-install schema. The Compose `airflow-init` service applies migration 019 during startup, and the command below can apply it manually to an existing local database when needed.
 
 To apply the migration directly to an existing local Compose database:
 
@@ -30,7 +135,7 @@ The migration makes `scoring_context` part of each output table's composite key.
 
 ### Rule baseline
 
-`scripts.anomaly_detection.run_rule_detector` scores a bounded historical range using only earlier candles for its references. Calculations restart at feature segment boundaries.
+`ml.anomaly.rule_replay` scores a bounded historical range using only earlier candles for its references. Calculations restart at feature segment boundaries.
 
 Defaults are configurable through `.env`:
 
@@ -42,7 +147,7 @@ Defaults are configurable through `.env`:
 Example:
 
 ```powershell
-python -m scripts.anomaly_detection.run_rule_detector `
+python -m ml.anomaly.rule_replay `
   --symbol BTCUSDT `
   --start "2026-10-21T19:09:00Z" `
   --end "2026-12-12T15:42:00Z"
@@ -52,19 +157,19 @@ Only detected events are written, with `scoring_context = 'historical_replay'`.
 
 ### Isolation Forest
 
-`scripts.anomaly_detection.train_isolation_forest` fits on the earliest 70% of ready BTCUSDT feature rows, evaluates candidates on the next 15%, and scores the final 15% once. It tests estimator counts, sample sizes, and 1%/2% contamination thresholds. Since there are no verified anomaly labels, validation agreement with the rule detector is only a selection proxy; it is not an accuracy measure. The threshold is stored on the registered model, and the score convention is `-score_samples`, so larger values always mean more anomalous.
+`ml.anomaly.train_isolation_forest_cli` fits on the earliest 70% of ready BTCUSDT feature rows, evaluates candidates on the next 15%, and scores the final 15% once. It tests estimator counts, sample sizes, and 1%/2% contamination thresholds. Since there are no verified anomaly labels, validation agreement with the rule detector is only a selection proxy; it is not an accuracy measure. The threshold is stored on the registered model, and the score convention is `-score_samples`, so larger values always mean more anomalous.
 
 Example:
 
 ```powershell
-python -m scripts.anomaly_detection.train_isolation_forest --symbol BTCUSDT
+python -m ml.anomaly.train_isolation_forest_cli --symbol BTCUSDT
 ```
 
 The command tracks and registers `isolation_forest_market_anomaly_detector`, compares rule and Isolation Forest rates/overlap/ranks on the same held-out rows, writes only held-out detected events, and prints representative high-score events. No ground-truth performance claim is made.
 
 ## Real-time anomaly scoring logic
 
-`scripts.anomaly_detection.realtime.score_anomaly_keys()` accepts ready Gold candle keys and scores them with the same rules used by historical detection. If a pinned Isolation Forest version and accessible MLflow registry are configured, it scores that model too; a load failure falls back to rules. This code does not change or hook into the Kafka/Airflow DAG and never trains a model during scoring. Its outputs use `scoring_context = 'live'` and retain candle, feature-set, detector version, and (for ML) source run lineage.
+`ml.anomaly.realtime_scoring.score_anomaly_keys()` accepts ready Gold candle keys and scores them with the same rules used by historical detection. If a pinned Isolation Forest version and accessible MLflow registry are configured, it scores that model too; a load failure falls back to rules. This code does not change or hook into the Kafka/Airflow DAG and never trains a model during scoring. Its outputs use `scoring_context = 'live'` and retain candle, feature-set, detector version, and (for ML) source run lineage.
 
 Set these values in the scoring process environment for live ML scoring:
 
@@ -78,7 +183,7 @@ The tracking endpoint and artifact store must be reachable by both training and 
 To replay a bounded historical period through the same scoring code:
 
 ```powershell
-python -m scripts.anomaly_detection.replay_anomalies `
+python -m ml.anomaly.replay `
   --symbol BTCUSDT `
   --start "2026-12-01T00:00:00Z" `
   --end "2026-12-01T06:00:00Z"
@@ -88,11 +193,11 @@ Replay writes use `scoring_context = 'historical_replay'`, separate from live ro
 
 ## Robustness and output report
 
-`scripts.model_training.run_rolling_robustness` trains the volatility model on the early chronological split, uses validation to select boosting rounds, and evaluates the held-out tail in three ordered windows against persistence. It also fits an Isolation Forest on the early anomaly period, fixes the threshold from validation, and reports per-window anomaly rate, rule overlap, score distribution, and feature drift. Results are logged to `crypto-rolling-robustness`; no training/validation predictions are written to the prediction table.
+`ml.training.run_rolling_robustness` trains the volatility model on the early chronological split, uses validation to select boosting rounds, and evaluates the held-out tail in three ordered windows against persistence. It also fits an Isolation Forest on the early anomaly period, fixes the threshold from validation, and reports per-window anomaly rate, rule overlap, score distribution, and feature drift. Results are logged to `crypto-rolling-robustness`; no training/validation predictions are written to the prediction table.
 
 ```powershell
-python -m scripts.model_training.run_rolling_robustness --symbols BTCUSDT --test-windows 3
-python -m scripts.anomaly_detection.report_recent_outputs --days 1 --limit 100
+python -m ml.training.run_rolling_robustness --symbols BTCUSDT --test-windows 3
+python -m ml.anomaly.report_recent_outputs --days 1 --limit 100
 ```
 
 The recent-output report includes prediction/anomaly type, candle time, model and feature versions, scoring context, values, confidence/score, and detector reason.
@@ -103,4 +208,4 @@ Offline training dependencies are isolated in `ml/requirements-training.txt`. An
 
 Host-side Python does not automatically read `.env`. Set `DATABASE_URL` and `MLFLOW_TRACKING_URI` in the shell (or pass the tracking URI on the command line) before running training commands.
 
-Unit tests cover future-label alignment, gap exclusion, boundary purging, exact model features, held-out prediction context, rule scoring, scoring fallback behavior, and ordered robustness windows. Real training, registry registration, historical rule scoring, and held-out anomaly scoring were run on BTCUSDT by the user on 2026-12-14; results are recorded in the project progress handoff. Database-backed live scoring is still unverified and is not wired into Airflow. Historical test metrics describe historical performance only; they do not establish profitability or future performance.
+Existing unit tests cover future-label alignment, gap exclusion, boundary purging, exact model features, held-out prediction context, rule scoring, fallback behavior, and ordered robustness windows. The new Airflow model DAG wiring has only received syntax and Compose configuration checks; a live training run, MLflow model registration, and database-backed scoring still need an environment run. Historical test metrics describe historical performance only; they do not establish profitability or future performance.

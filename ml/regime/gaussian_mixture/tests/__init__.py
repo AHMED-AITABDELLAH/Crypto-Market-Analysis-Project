@@ -1,0 +1,1 @@
+"""Tests for the Gaussian Mixture regime candidate."""

@@ -1,0 +1,1 @@
+"""Tests for the K-Means regime candidate."""

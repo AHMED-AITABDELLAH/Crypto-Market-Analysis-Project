@@ -33,8 +33,8 @@ Set a host-side Python process to use the server with:
 $env:MLFLOW_TRACKING_URI = "http://localhost:5000"
 ```
 
-Airflow receives `MLFLOW_TRACKING_URI=http://mlflow:5000` from Compose. A future
-training or evaluation script can log experiments using the MLflow Python API:
+Airflow receives `MLFLOW_TRACKING_URI=http://mlflow:5000` from Compose. Training
+and evaluation code can log experiments using the MLflow Python API:
 
 ```python
 import mlflow
@@ -47,9 +47,17 @@ with mlflow.start_run(run_name="baseline"):
     # Add trained model and evaluation artifacts when the training workflow exists.
 ```
 
-This infrastructure makes tracking available; it does not yet train a model,
-register model versions, or populate `gold.market_predictions` and
-`gold.market_anomalies`. Those require a model-training and scoring workflow.
+The repository has a separate Airflow retraining DAG and live scoring tasks in
+the real-time Kline DAG. Retraining candidates are selected by validation
+metrics and registered with a `champion` alias. Live scoring loads those aliases
+when available, publishes combined events to Kafka, and stores PostgreSQL
+history. See [ML model structure and workflows](ml-models-and-anomalies.md) for
+the task and output contracts.
+
+Live inference loads the registered `champion` alias. Before the first model
+registration, supervised branches return no prediction and the anomaly branch
+uses the causal rule fallback. Generated comparison files and arbitrary local
+training outputs are not committed as starter models.
 
 ## Version and references
 

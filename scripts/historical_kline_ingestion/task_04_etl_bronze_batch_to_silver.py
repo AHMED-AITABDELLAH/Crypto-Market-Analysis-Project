@@ -1,4 +1,4 @@
-"""Validate historical Bronze Klines in Python and upsert them into Silver."""
+﻿"""Validate historical Bronze Klines in Python and upsert them into Silver."""
 
 import logging
 from datetime import datetime, timedelta, timezone
@@ -9,7 +9,7 @@ import psycopg
 from airflow.sdk import task
 from airflow.sdk.exceptions import AirflowFailException
 
-from .database import connect_to_project_database, read_required_sql
+from services.database.connection import connect_to_project_database, read_required_sql
 
 
 logger = logging.getLogger(__name__)

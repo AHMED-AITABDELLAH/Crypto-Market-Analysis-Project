@@ -1,7 +1,7 @@
-# Crypto Market Analysis: Project Progress Handoff
+﻿# Crypto Market Analysis: Project Progress Handoff
 
-**Snapshot date:** 2026-12-13<br>
-**Working branch:** `feature/Historical-worflow`
+**Snapshot date:** 2026-12-20<br>
+**Working branch:** `feature/full-ml-integration`
 
 This document describes the current repository state after merging the Gold
 feature-generation branch. It replaces the older conflicting status notes.
@@ -40,10 +40,12 @@ is `2026-08-01`.
 ### Gold and MLflow
 
 Shared feature code is in `ml/features/feature_engineering.py`; Airflow tasks
-call it through `scripts/feature_generation/generate_features.py`. The v1
+call it through `services/database/feature_generation.py`. The v1
 feature set supports closed 1-minute candles and writes versioned rows to
-`gold.market_features`. Prediction and anomaly tables exist, but model
-training, registration, prediction, and anomaly scoring are not implemented.
+`gold.market_features`. The real-time DAG now scores ready Gold rows through
+four parallel branches, publishes combined events to Kafka, and saves output
+history to PostgreSQL. Missing supervised champions skip cleanly; anomaly
+rules provide cold-start scoring.
 
 MLflow is included as a local tracking server. Its UI is at
 `http://localhost:5000`; Airflow clients use `http://mlflow:5000`. It stores
@@ -52,7 +54,9 @@ server image and Python client dependency are pinned to MLflow `3.18.1`. See
 [`mlflow-and-experiment-tracking.md`](mlflow-and-experiment-tracking.md).
 Verified on 2026-12-13: the MLflow service is healthy, the Airflow scheduler
 container imports MLflow 3.18.1 and can query the tracking server, and Airflow
-reports no DAG import errors. No experiment run has been logged yet.
+reports no DAG import errors. The new ML DAG wiring has received syntax and
+Compose configuration checks, but live training, registration, and prediction
+have not yet been verified in the running stack.
 
 ## Recent verification
 
@@ -91,8 +95,12 @@ files; syntax compilation, Compose validation, and DAG import checks passed on
 
 - `airflow/dags/`: production historical and event-driven real-time DAGs.
 - `scripts/historical_kline_ingestion/`: historical task code.
-- `scripts/realtime_kline_ingestion/`: real-time task code.
-- `scripts/feature_generation/`: database job that writes Gold features.
+- `scripts/realtime_kline_ingestion/`: numbered real-time tasks and scoring helpers.
+- `scripts/ml_model_retraining/`: numbered retraining and promotion tasks.
+- `services/database/`: shared PostgreSQL and Gold feature-generation services.
+- `services/predictions/`: reusable live scoring, Kafka, and output persistence.
+- `ml/tracking/model_promotion.py`: validation-based champion registration.
+- `airflow/dags/ml_retraining_dag.py`: model training and comparison DAG.
 - `ml/features/`: reusable feature calculations.
 - `database/001_initialize_database.sql`: project schemas and table DDL.
 - `database/002` through `database/016`: task queries and feature DDL.
@@ -102,10 +110,11 @@ files; syntax compilation, Compose validation, and DAG import checks passed on
 
 ## Next work
 
-1. Run one bounded historical DAG and one Kafka-triggered real-time DAG after
-   the merge; verify `gold.market_features` writes and historical batch state.
-2. Add MLflow experiment logging to the future model-training workflow, then
-   define the training/serving contract and label horizons.
-3. Add automated tests for task functions. Test invalid Bronze payloads and
-   retry/rollback paths; decide how to handle
-   the known Kafka consumer backlog behavior.
+1. Build the updated Airflow image and check DAG import errors.
+2. Trigger `ml_model_retraining` and verify candidate comparisons, model
+   registration, and MLflow `champion` aliases.
+3. Send a closed candle through the real-time path and verify its event in
+   Kafka and history row in PostgreSQL.
+4. Add automated tests for scoring and promotion helpers.
+
+\n

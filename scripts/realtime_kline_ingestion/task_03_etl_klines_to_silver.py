@@ -1,11 +1,11 @@
-"""Airflow task that reads newly stored Bronze klines and upserts Silver."""
+﻿"""Airflow task that reads newly stored Bronze klines and upserts Silver."""
 
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 
 from airflow.sdk import task
 
-from .database import connect_to_project_database, read_sql_file
+from services.database.connection import connect_to_project_database, read_sql_file
 
 
 def _decimal(value, name, raw_event_id):

@@ -1,11 +1,11 @@
-"""Airflow task that persists validated original messages to Bronze."""
+﻿"""Airflow task that persists validated original messages to Bronze."""
 
 from datetime import datetime, timezone
 
 from airflow.sdk import task
 from psycopg.types.json import Jsonb
 
-from .database import connect_to_project_database, read_sql_file
+from services.database.connection import connect_to_project_database, read_sql_file
 
 
 @task
