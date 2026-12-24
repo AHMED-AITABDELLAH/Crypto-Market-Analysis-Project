@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from ml.features.feature_engineering import FEATURE_SET_VERSION, MODEL_FEATURES
-from ml.targets.volatility import (
+from ml.models.volatility.target import (
     TARGET_COLUMN,
     TARGET_END_COLUMN,
     VOLATILITY_HORIZON_MINUTES,
@@ -15,7 +15,7 @@ from ml.targets.volatility import (
     chronological_split,
     select_model_features,
 )
-from ml.training.volatility_random_forest import (
+from ml.models.volatility.random_forest.model import (
     EXPERIMENT_NAME,
     MODEL_NAME,
     RandomForestConfig,

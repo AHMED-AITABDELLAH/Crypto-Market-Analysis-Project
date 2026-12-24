@@ -11,9 +11,9 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
-from ml.anomaly.rules import RuleConfig, score_rule_anomalies
+from ml.models.anomaly.rule_based.model import RuleConfig, score_rule_anomalies
 from ml.features.feature_engineering import FEATURE_SET_VERSION, MODEL_FEATURES
-from ml.training.model_registry import mlflow_flavor, registered_version_from_info
+from ml.common.model_registry import mlflow_flavor, registered_version_from_info
 
 MODEL_NAME = "isolation_forest_market_anomaly_detector"
 EXPERIMENT_NAME = "crypto-market-anomaly-isolation-forest"

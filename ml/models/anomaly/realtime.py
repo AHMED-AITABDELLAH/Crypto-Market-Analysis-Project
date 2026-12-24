@@ -9,13 +9,13 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 
-from ml.anomaly.data import load_ready_anomaly_features
-from ml.anomaly.isolation_forest import MODEL_NAME as ISOLATION_FOREST_MODEL_NAME
-from ml.anomaly.rules import RULE_MODEL_NAME, RuleConfig, score_rule_anomalies
-from ml.anomaly.store import write_market_anomalies
+from ml.models.anomaly.data import load_ready_anomaly_features
+from ml.models.anomaly.isolation_forest.model import MODEL_NAME as ISOLATION_FOREST_MODEL_NAME
+from ml.models.anomaly.rule_based.model import RULE_MODEL_NAME, RuleConfig, score_rule_anomalies
+from ml.models.anomaly.store import write_market_anomalies
 from ml.features.feature_engineering import MODEL_FEATURES
-from ml.training.model_registry import mlflow_flavor
-from scripts.anomaly_detection.run_rule_detector import records_from_anomalies
+from ml.common.model_registry import mlflow_flavor
+from ml.models.anomaly.rule_based.run import records_from_anomalies
 
 logger = logging.getLogger(__name__)
 

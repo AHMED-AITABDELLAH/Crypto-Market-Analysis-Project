@@ -2,11 +2,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ml.anomaly.isolation_forest import _jaccard, _time_split
-from ml.anomaly.rules import RuleConfig, score_rule_anomalies
+from ml.models.anomaly.isolation_forest.model import _jaccard, _time_split
+from ml.models.anomaly.rule_based.model import RuleConfig, score_rule_anomalies
 from ml.features.feature_engineering import FEATURE_SET_VERSION, MODEL_FEATURES
-from ml.training.rolling_evaluation import _test_windows
-from scripts.anomaly_detection import realtime as realtime_scoring
+from ml.models.volatility.robustness import _test_windows
+from ml.models.anomaly import realtime as realtime_scoring
 
 
 def _candles(count=500):

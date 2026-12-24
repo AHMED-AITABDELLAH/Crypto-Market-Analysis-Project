@@ -12,7 +12,8 @@ import numpy as np
 import pandas as pd
 
 from ml.features.feature_engineering import FEATURE_SET_VERSION, MODEL_FEATURES
-from ml.targets.volatility import (
+from ml.common.metrics import regression_metrics
+from ml.models.volatility.target import (
     TARGET_COLUMN,
     TARGET_DEFINITION,
     TARGET_END_COLUMN,
@@ -20,7 +21,6 @@ from ml.targets.volatility import (
     ChronologicalSplit,
     select_model_features,
 )
-from ml.training.volatility_regression import regression_metrics
 
 MODEL_NAME = "random_forest_volatility_regressor"
 EXPERIMENT_NAME = "crypto-volatility-regression-random-forest-15m"

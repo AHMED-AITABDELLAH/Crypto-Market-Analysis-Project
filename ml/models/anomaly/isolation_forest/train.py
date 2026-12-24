@@ -6,10 +6,10 @@ import argparse
 import json
 import os
 
-from ml.anomaly.data import load_ready_anomaly_features
-from ml.anomaly.isolation_forest import train_isolation_forest
-from ml.anomaly.rules import RuleConfig
-from ml.anomaly.store import write_market_anomalies
+from ml.models.anomaly.data import load_ready_anomaly_features
+from ml.models.anomaly.isolation_forest.model import train_isolation_forest
+from ml.models.anomaly.rule_based.model import RuleConfig
+from ml.models.anomaly.store import write_market_anomalies
 
 
 def main() -> None:

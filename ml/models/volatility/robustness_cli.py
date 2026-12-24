@@ -6,9 +6,9 @@ import argparse
 import json
 import os
 
-from ml.anomaly.rules import RuleConfig
-from ml.training.rolling_evaluation import run_rolling_robustness
-from ml.training.volatility_data import load_volatility_training_frames
+from ml.common.market_data import load_training_frames
+from ml.models.anomaly.rule_based.model import RuleConfig
+from ml.models.volatility.robustness import run_rolling_robustness
 
 
 def main() -> None:
@@ -24,7 +24,7 @@ def main() -> None:
         if args.symbols
         else None
     )
-    features, candles = load_volatility_training_frames(symbols=symbols)
+    features, candles = load_training_frames(symbols=symbols)
     rule_config = RuleConfig(
         lookback_candles=int(os.getenv("ANOMALY_RULE_LOOKBACK_CANDLES", "60")),
         min_history_candles=int(os.getenv("ANOMALY_RULE_MIN_HISTORY_CANDLES", "20")),

@@ -22,6 +22,7 @@ logs/
 data/
 ml/data/
 ml/models/
+!ml/models/
 mlruns/
 mlartifacts/
 mlflow.db

@@ -6,9 +6,9 @@ import argparse
 import json
 import os
 
-from ml.targets.volatility import build_volatility_dataset, chronological_split
-from ml.training.volatility_data import load_volatility_training_frames
-from ml.training.volatility_random_forest import (
+from ml.common.market_data import load_training_frames
+from ml.models.volatility.target import build_volatility_dataset, chronological_split
+from ml.models.volatility.random_forest.model import (
     RandomForestConfig,
     train_random_forest_volatility,
 )
@@ -59,7 +59,7 @@ def main() -> None:
         random_state=args.random_state,
         n_jobs=args.n_jobs,
     )
-    features, candles = load_volatility_training_frames(symbols=symbols)
+    features, candles = load_training_frames(symbols=symbols)
     dataset = build_volatility_dataset(features, candles)
     split = chronological_split(dataset)
     result = train_random_forest_volatility(

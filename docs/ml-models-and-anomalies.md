@@ -30,7 +30,7 @@ The migration makes `scoring_context` part of each output table's composite key.
 
 ### Rule baseline
 
-`scripts.anomaly_detection.run_rule_detector` scores a bounded historical range using only earlier candles for its references. Calculations restart at feature segment boundaries.
+`ml.models.anomaly.rule_based.run` scores a bounded historical range using only earlier candles for its references. Calculations restart at feature segment boundaries.
 
 Defaults are configurable through `.env`:
 
@@ -42,7 +42,7 @@ Defaults are configurable through `.env`:
 Example:
 
 ```powershell
-python -m scripts.anomaly_detection.run_rule_detector `
+python -m ml.models.anomaly.rule_based.run `
   --symbol BTCUSDT `
   --start "2026-10-21T19:09:00Z" `
   --end "2026-12-12T15:42:00Z"
@@ -52,19 +52,19 @@ Only detected events are written, with `scoring_context = 'historical_replay'`.
 
 ### Isolation Forest
 
-`scripts.anomaly_detection.train_isolation_forest` fits on the earliest 70% of ready BTCUSDT feature rows, evaluates candidates on the next 15%, and scores the final 15% once. It tests estimator counts, sample sizes, and 1%/2% contamination thresholds. Since there are no verified anomaly labels, validation agreement with the rule detector is only a selection proxy; it is not an accuracy measure. The threshold is stored on the registered model, and the score convention is `-score_samples`, so larger values always mean more anomalous.
+`ml.models.anomaly.isolation_forest.train` fits on the earliest 70% of ready BTCUSDT feature rows, evaluates candidates on the next 15%, and scores the final 15% once. It tests estimator counts, sample sizes, and 1%/2% contamination thresholds. Since there are no verified anomaly labels, validation agreement with the rule detector is only a selection proxy; it is not an accuracy measure. The threshold is stored on the registered model, and the score convention is `-score_samples`, so larger values always mean more anomalous.
 
 Example:
 
 ```powershell
-python -m scripts.anomaly_detection.train_isolation_forest --symbol BTCUSDT
+python -m ml.models.anomaly.isolation_forest.train --symbol BTCUSDT
 ```
 
 The command tracks and registers `isolation_forest_market_anomaly_detector`, compares rule and Isolation Forest rates/overlap/ranks on the same held-out rows, writes only held-out detected events, and prints representative high-score events. No ground-truth performance claim is made.
 
 ## Real-time anomaly scoring logic
 
-`scripts.anomaly_detection.realtime.score_anomaly_keys()` accepts ready Gold candle keys and scores them with the same rules used by historical detection. If a pinned Isolation Forest version and accessible MLflow registry are configured, it scores that model too; a load failure falls back to rules. This code does not change or hook into the Kafka/Airflow DAG and never trains a model during scoring. Its outputs use `scoring_context = 'live'` and retain candle, feature-set, detector version, and (for ML) source run lineage.
+`ml.models.anomaly.realtime.score_anomaly_keys()` accepts ready Gold candle keys and scores them with the same rules used by historical detection. If a pinned Isolation Forest version and accessible MLflow registry are configured, it scores that model too; a load failure falls back to rules. This code does not change or hook into the Kafka/Airflow DAG and never trains a model during scoring. Its outputs use `scoring_context = 'live'` and retain candle, feature-set, detector version, and (for ML) source run lineage.
 
 Set these values in the scoring process environment for live ML scoring:
 
@@ -78,7 +78,7 @@ The tracking endpoint and artifact store must be reachable by both training and 
 To replay a bounded historical period through the same scoring code:
 
 ```powershell
-python -m scripts.anomaly_detection.replay_anomalies `
+python -m ml.models.anomaly.replay `
   --symbol BTCUSDT `
   --start "2026-12-01T00:00:00Z" `
   --end "2026-12-01T06:00:00Z"
@@ -88,11 +88,11 @@ Replay writes use `scoring_context = 'historical_replay'`, separate from live ro
 
 ## Robustness and output report
 
-`scripts.model_training.run_rolling_robustness` trains the volatility model on the early chronological split, uses validation to select boosting rounds, and evaluates the held-out tail in three ordered windows against persistence. It also fits an Isolation Forest on the early anomaly period, fixes the threshold from validation, and reports per-window anomaly rate, rule overlap, score distribution, and feature drift. Results are logged to `crypto-rolling-robustness`; no training/validation predictions are written to the prediction table.
+`ml.models.volatility.robustness_cli` trains the volatility model on the early chronological split, uses validation to select boosting rounds, and evaluates the held-out tail in three ordered windows against persistence. It also fits an Isolation Forest on the early anomaly period, fixes the threshold from validation, and reports per-window anomaly rate, rule overlap, score distribution, and feature drift. Results are logged to `crypto-rolling-robustness`; no training/validation predictions are written to the prediction table.
 
 ```powershell
-python -m scripts.model_training.run_rolling_robustness --symbols BTCUSDT --test-windows 3
-python -m scripts.anomaly_detection.report_recent_outputs --days 1 --limit 100
+python -m ml.models.volatility.robustness_cli --symbols BTCUSDT --test-windows 3
+python -m ml.models.anomaly.report_recent_outputs --days 1 --limit 100
 ```
 
 The recent-output report includes prediction/anomaly type, candle time, model and feature versions, scoring context, values, confidence/score, and detector reason.

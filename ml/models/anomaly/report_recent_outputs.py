@@ -7,7 +7,7 @@ import json
 import os
 from datetime import datetime, timedelta, timezone
 
-from ml.anomaly.data import SQL_DIRECTORY
+from ml.models.anomaly.data import SQL_DIRECTORY
 
 
 def main() -> None:

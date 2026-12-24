@@ -6,10 +6,10 @@ import argparse
 import json
 import os
 
-from ml.targets.volatility import build_volatility_dataset, chronological_split
-from ml.training.volatility_data import load_volatility_training_frames
-from ml.training.volatility_regression import train_volatility_regressor
-from ml.training.prediction_store import write_market_predictions
+from ml.common.market_data import load_training_frames
+from ml.models.volatility.target import build_volatility_dataset, chronological_split
+from ml.models.volatility.xgboost.model import train_volatility_regressor
+from ml.models.volatility.prediction_store import write_market_predictions
 
 
 def main() -> None:
@@ -29,7 +29,7 @@ def main() -> None:
         if args.symbols
         else None
     )
-    features, candles = load_volatility_training_frames(symbols=symbols)
+    features, candles = load_training_frames(symbols=symbols)
     dataset = build_volatility_dataset(features, candles)
     split = chronological_split(dataset)
     result = train_volatility_regressor(

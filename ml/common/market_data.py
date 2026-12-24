@@ -1,4 +1,4 @@
-"""Read the existing Gold v1 features and closed Silver candles for training."""
+"""Read the shared Gold feature rows and matching closed Silver candles."""
 
 from __future__ import annotations
 
@@ -7,33 +7,30 @@ from pathlib import Path
 
 import pandas as pd
 
-from ml.targets.volatility import VOLATILITY_HORIZON_MINUTES
-
-SQL_DIRECTORY = Path(
-    os.environ.get("SQL_DIRECTORY", Path(__file__).resolve().parents[2] / "database")
-)
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SQL_DIRECTORY = Path(os.environ.get("SQL_DIRECTORY", REPO_ROOT / "database"))
+MAX_LABEL_HORIZON_MINUTES = 15
 
 
 def _read_required_sql(filename: str) -> str:
-    sql_path = SQL_DIRECTORY / filename
-    if not sql_path.is_file():
-        raise FileNotFoundError(f"SQL file not found: {sql_path}")
-    statement = sql_path.read_text(encoding="utf-8")
-    if not any(line.strip() and not line.lstrip().startswith("--") for line in statement.splitlines()):
-        raise RuntimeError(f"{filename} contains no executable SQL")
-    return statement
+    path = SQL_DIRECTORY / filename
+    if not path.is_file():
+        raise FileNotFoundError(f"SQL file not found: {path}")
+    return path.read_text(encoding="utf-8")
 
 
 def _frame_from_cursor(cursor) -> pd.DataFrame:
-    rows = cursor.fetchall()
-    columns = [description.name for description in cursor.description]
-    return pd.DataFrame(rows, columns=columns)
+    return pd.DataFrame(cursor.fetchall(), columns=[item.name for item in cursor.description])
 
 
-def load_volatility_training_frames(
+def load_training_frames(
     symbols: list[str] | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Read eligible features and the Silver close-price context in read-only mode."""
+    """Load current Gold v1 features and up to 15 future closed Silver candles.
+
+    The SQL is read-only and shared by direction and volatility training. Regime
+    training uses only the Gold feature frame returned by this function.
+    """
     database_url = os.environ.get("DATABASE_URL")
     if not database_url:
         raise RuntimeError("DATABASE_URL must be configured to load Gold training rows")
@@ -46,22 +43,17 @@ def load_volatility_training_frames(
     try:
         connection.execute("SET TRANSACTION READ ONLY")
         with connection.cursor() as cursor:
-            cursor.execute(
-                _read_required_sql("017_select_ready_volatility_features.sql"),
-                {"symbols": symbols},
-            )
+            cursor.execute(_read_required_sql("017_select_ready_volatility_features.sql"), {"symbols": symbols})
             features = _frame_from_cursor(cursor)
             if features.empty:
                 return features, pd.DataFrame(
                     columns=["symbol", "interval", "open_time", "close_price", "is_closed"]
                 )
-
             features["open_time"] = pd.to_datetime(features["open_time"], utc=True)
             symbols_in_data = sorted(features["symbol"].astype(str).unique().tolist())
             start_time = features["open_time"].min().to_pydatetime()
             end_time = (
-                features["open_time"].max()
-                + pd.Timedelta(minutes=VOLATILITY_HORIZON_MINUTES)
+                features["open_time"].max() + pd.Timedelta(minutes=MAX_LABEL_HORIZON_MINUTES)
             ).to_pydatetime()
             cursor.execute(
                 _read_required_sql("018_select_closed_silver_candles_for_volatility.sql"),

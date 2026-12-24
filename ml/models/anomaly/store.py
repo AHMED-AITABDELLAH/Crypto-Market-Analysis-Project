@@ -3,12 +3,9 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 from typing import Iterable
 
-SQL_DIRECTORY = Path(
-    os.environ.get("SQL_DIRECTORY", Path(__file__).resolve().parents[2] / "database")
-)
+from ml.common.market_data import SQL_DIRECTORY
 
 
 def write_market_anomalies(records: Iterable[dict]) -> int:

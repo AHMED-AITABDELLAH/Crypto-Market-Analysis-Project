@@ -9,9 +9,9 @@ from datetime import timedelta
 
 import pandas as pd
 
-from ml.anomaly.data import load_ready_anomaly_features
-from ml.anomaly.rules import RuleConfig
-from scripts.anomaly_detection.realtime import score_anomaly_keys
+from ml.models.anomaly.data import load_ready_anomaly_features
+from ml.models.anomaly.rule_based.model import RuleConfig
+from ml.models.anomaly.realtime import score_anomaly_keys
 
 
 def _utc(value: str) -> pd.Timestamp:

@@ -9,9 +9,9 @@ from datetime import timedelta
 
 import pandas as pd
 
-from ml.anomaly.data import load_ready_anomaly_features
-from ml.anomaly.rules import RULE_MODEL_NAME, RuleConfig, score_rule_anomalies
-from ml.anomaly.store import write_market_anomalies
+from ml.models.anomaly.data import load_ready_anomaly_features
+from ml.models.anomaly.rule_based.model import RULE_MODEL_NAME, RuleConfig, score_rule_anomalies
+from ml.models.anomaly.store import write_market_anomalies
 
 
 def _config() -> RuleConfig:
