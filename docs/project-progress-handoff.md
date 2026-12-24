@@ -40,7 +40,8 @@ is `2026-08-01`.
 ### Gold and MLflow
 
 Shared feature code is in `ml/features/feature_engineering.py`; Airflow tasks
-call it through `scripts/feature_generation/generate_features.py`. The v1
+call it through `ml.features.generate_features` (the existing
+`scripts/feature_generation/generate_features.py` import remains available). The v1
 feature set supports closed 1-minute candles and writes versioned rows to
 `gold.market_features`. Prediction and anomaly tables exist, but model
 training, registration, prediction, and anomaly scoring are not implemented.
@@ -92,7 +93,8 @@ files; syntax compilation, Compose validation, and DAG import checks passed on
 - `airflow/dags/`: production historical and event-driven real-time DAGs.
 - `scripts/historical_kline_ingestion/`: historical task code.
 - `scripts/realtime_kline_ingestion/`: real-time task code.
-- `scripts/feature_generation/`: database job that writes Gold features.
+- `ml/features/generate_features.py`: database job that writes Gold features;
+  `scripts/feature_generation/` retains its compatibility entry point.
 - `ml/features/`: reusable feature calculations.
 - `database/001_initialize_database.sql`: project schemas and table DDL.
 - `database/002` through `database/016`: task queries and feature DDL.

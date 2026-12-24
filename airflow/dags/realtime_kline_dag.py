@@ -11,6 +11,7 @@ Arborescence (montée dans Docker via docker-compose.yaml) :
 
     airflow/dags/realtime_kline_dag.py              -> /opt/airflow/dags
     scripts/realtime_kline_ingestion/               -> /opt/airflow/scripts/...
+    ml/features/generate_features.py                 -> /opt/airflow/ml/features/...
     ├── __init__.py
     ├── database.py
     ├── step_00_filter_closed_kline_event.py
@@ -30,7 +31,7 @@ from airflow.sdk import DAG, Asset, AssetWatcher, task
 from scripts.realtime_kline_ingestion.task_01_validate_closed_klines import validate_closed_klines
 from scripts.realtime_kline_ingestion.task_02_store_raw_events import store_raw_events
 from scripts.realtime_kline_ingestion.task_03_etl_klines_to_silver import etl_klines_to_silver
-from scripts.feature_generation.generate_features import generate_realtime_features
+from ml.features.generate_features import generate_realtime_features
 
 
 @task(retries=3, retry_delay=timedelta(seconds=30))

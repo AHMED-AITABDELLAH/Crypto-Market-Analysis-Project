@@ -1,7 +1,7 @@
 import pandas as pd
 
 from ml.features.feature_engineering import demo_candles
-from scripts.feature_generation import generate_features as generation
+from ml.features import generate_features as generation
 
 
 class FakeCursor:

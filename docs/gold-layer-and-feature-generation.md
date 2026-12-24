@@ -44,7 +44,7 @@ Each calculation is sorted by symbol and `open_time`. Missing minutes are not fi
 
 ## Reusable execution job
 
-The implementation lives in `ml/features/feature_engineering.py`; the reusable database job is `scripts/feature_generation/generate_features.py`. The job:
+Feature calculations live in `ml/features/feature_engineering.py`, and the reusable database job lives in `ml/features/generate_features.py`. The existing `scripts/feature_generation/generate_features.py` module is a thin compatibility entry point. The job:
 
 1. Resolves target candle keys from the historical batch's Bronze records or the real-time task's Bronze event IDs, joined to successfully written closed Silver candles.
 2. Groups target candles into contiguous 1-minute ranges, splits long ranges into chunks, and fetches only each affected window plus 250 preceding closed candles.

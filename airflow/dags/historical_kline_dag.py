@@ -31,7 +31,7 @@ from scripts.historical_kline_ingestion.task_04_etl_bronze_batch_to_silver impor
 from scripts.historical_kline_ingestion.task_05_mark_batch_complete import (
     mark_batch_complete,
 )
-from scripts.feature_generation.generate_features import generate_historical_features
+from ml.features.generate_features import generate_historical_features
 
 
 @task(retries=3, retry_delay=pendulum.duration(seconds=30))
