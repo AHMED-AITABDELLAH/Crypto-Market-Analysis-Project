@@ -1,0 +1,38 @@
+{
+  "model_name": "direction_logistic_regression",
+  "model_family": "logistic_regression",
+  "feature_set_version": "v1",
+  "horizon_minutes": 15,
+  "deadband_return": 0.001,
+  "c": 1.0,
+  "max_iter": 1000,
+  "class_weight": "balanced",
+  "random_state": 42,
+  "train_rows": 360487,
+  "validation_rows": 77236,
+  "test_rows": 77251,
+  "feature_names": "[\"return_1m\", \"return_5m\", \"return_15m\", \"return_60m\", \"price_to_SMA_20\", \"EMA_9_to_EMA_21\", \"RSI_14\", \"MACD_pct\", \"MACD_signal_pct\", \"realized_vol_5m\", \"realized_vol_15m\", \"realized_vol_60m\", \"ATR_14_pct\", \"volume_change\", \"volume_zscore\", \"high_low_range\", \"body_size\", \"candle_dir\", \"upper_wick\", \"lower_wick\", \"bollinger_width\", \"bollinger_position\"]",
+  "class_names": [
+    "DOWN",
+    "SIDEWAYS",
+    "UP"
+  ],
+  "train_cutoff": "2026-09-08T09:22:00+00:00",
+  "validation_test_cutoff": "2026-11-01T00:53:00+00:00",
+  "validation_metrics": {
+    "macro_f1": 0.41065477141528367,
+    "accuracy": 0.5720259982391631,
+    "precision_macro": 0.43686558362038636,
+    "recall_macro": 0.4124665842574276,
+    "log_loss": 0.981750247713498,
+    "roc_auc_macro_ovr": 0.6662855853822466
+  },
+  "test_metrics": {
+    "macro_f1": 0.41600437610356233,
+    "accuracy": 0.414531850720379,
+    "precision_macro": 0.43924847329897815,
+    "recall_macro": 0.4192964892913151,
+    "log_loss": 1.1306124593338331,
+    "roc_auc_macro_ovr": 0.6332094353271233
+  }
+}

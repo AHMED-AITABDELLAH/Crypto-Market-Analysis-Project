@@ -1,0 +1,38 @@
+{
+  "model_name": "direction_xgboost_classifier",
+  "model_family": "xgboost",
+  "feature_set_version": "v1",
+  "horizon_minutes": 15,
+  "deadband_return": 0.001,
+  "num_boost_round": 500,
+  "early_stopping_rounds": 30,
+  "best_iteration": 108,
+  "booster_parameters": "{\"colsample_bytree\": 0.8, \"eta\": 0.05, \"eval_metric\": \"mlogloss\", \"max_depth\": 4, \"nthread\": -1, \"num_class\": 3, \"objective\": \"multi:softprob\", \"seed\": 42, \"subsample\": 0.8, \"tree_method\": \"hist\"}",
+  "train_rows": 360487,
+  "validation_rows": 77236,
+  "test_rows": 77251,
+  "feature_names": "[\"return_1m\", \"return_5m\", \"return_15m\", \"return_60m\", \"price_to_SMA_20\", \"EMA_9_to_EMA_21\", \"RSI_14\", \"MACD_pct\", \"MACD_signal_pct\", \"realized_vol_5m\", \"realized_vol_15m\", \"realized_vol_60m\", \"ATR_14_pct\", \"volume_change\", \"volume_zscore\", \"high_low_range\", \"body_size\", \"candle_dir\", \"upper_wick\", \"lower_wick\", \"bollinger_width\", \"bollinger_position\"]",
+  "class_names": [
+    "DOWN",
+    "SIDEWAYS",
+    "UP"
+  ],
+  "train_cutoff": "2026-09-08T09:22:00+00:00",
+  "validation_test_cutoff": "2026-11-01T00:53:00+00:00",
+  "validation_metrics": {
+    "macro_f1": 0.34088899447410004,
+    "accuracy": 0.590501838520897,
+    "precision_macro": 0.446143678307297,
+    "recall_macro": 0.3740306139328044,
+    "log_loss": 0.900521940379017,
+    "roc_auc_macro_ovr": 0.6680940182129179
+  },
+  "test_metrics": {
+    "macro_f1": 0.40914663677874524,
+    "accuracy": 0.43844092633105075,
+    "precision_macro": 0.4205731267317793,
+    "recall_macro": 0.4247436245028848,
+    "log_loss": 1.0355396202066174,
+    "roc_auc_macro_ovr": 0.6322614804363192
+  }
+}
