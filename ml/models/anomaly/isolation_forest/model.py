@@ -239,6 +239,7 @@ def train_isolation_forest(
             name="registered_model",
             registered_model_name=MODEL_NAME,
             input_example=train_x.head(5),
+            skops_trusted_types=["sklearn.tree._tree.Tree"],
         )
         registered_version = registered_version_from_info(mlflow, MODEL_NAME, model_info)
         run_id = mlflow.active_run().info.run_id

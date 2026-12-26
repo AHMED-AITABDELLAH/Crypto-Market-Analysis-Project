@@ -1,10 +1,13 @@
 ﻿"""Airflow task that validates closed Binance Spot kline event envelopes."""
 
+from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+import os
 
+from airflow.exceptions import AirflowSkipException
 from airflow.sdk import task
 
-
+MAX_LIVE_EVENT_AGE_SECONDS = int(os.getenv("MAX_LIVE_EVENT_AGE_SECONDS", "180"))
 PRICE_FIELDS = ("o", "h", "l", "c")
 NON_NEGATIVE_FIELDS = ("v", "q", "V", "Q")
 
@@ -77,8 +80,8 @@ def _validate_envelope(envelope):
 def validate_closed_klines(triggering_asset_events):
     """Validate all Kafka events that triggered this DAG run.
 
-    The DAG should pass its one watched asset's event list to this callable.
-    Returning the original envelopes keeps Bronze payloads unchanged.
+    Events older than MAX_LIVE_EVENT_AGE_SECONDS are skipped so the realtime DAG
+    stays focused on live candles while historical_kline_ingestion backfills gaps.
     """
     envelopes = []
     for asset_events in (triggering_asset_events or {}).values():
@@ -88,4 +91,18 @@ def validate_closed_klines(triggering_asset_events):
 
     if not envelopes:
         raise ValueError("This DAG run has no Kafka kline events to validate.")
+
+    if MAX_LIVE_EVENT_AGE_SECONDS > 0:
+        now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+        fresh = [
+            envelope for envelope in envelopes
+            if (now_ms - envelope["payload"]["k"]["T"]) <= MAX_LIVE_EVENT_AGE_SECONDS * 1000
+        ]
+        if not fresh:
+            raise AirflowSkipException(
+                f"Skipping {len(envelopes)} stale kline event(s) older than "
+                f"{MAX_LIVE_EVENT_AGE_SECONDS}s; historical_kline_ingestion will backfill."
+            )
+        envelopes = fresh
+
     return envelopes

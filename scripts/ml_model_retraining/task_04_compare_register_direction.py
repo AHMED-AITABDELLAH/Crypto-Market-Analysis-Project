@@ -4,10 +4,15 @@ from datetime import timedelta
 
 from airflow.sdk import task
 
-from ml.tracking.model_promotion import compare_and_register_supervised
+from services.predictions.model_promotion import promote_best_candidate
 
 
 @task(retries=2, retry_delay=timedelta(seconds=30))
-def compare_register_direction_task():
+def compare_register_direction_task(logistic_result: dict, xgboost_result: dict):
     """Select by validation macro-F1 and update the direction champion alias."""
-    return compare_and_register_supervised("direction_classification")
+    return promote_best_candidate(
+        [logistic_result, xgboost_result],
+        metric_key="macro_f1",
+        higher_is_better=True,
+        task_name="direction_classification",
+    )

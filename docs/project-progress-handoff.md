@@ -1,10 +1,11 @@
 ﻿# Crypto Market Analysis: Project Progress Handoff
 
-**Snapshot date:** 2026-12-20<br>
+**Snapshot date:** 2026-12-26<br>
 **Working branch:** `feature/full-ml-integration`
 
-This document describes the current repository state after merging the Gold
-feature-generation branch. It replaces the older conflicting status notes.
+This document describes the current repository state after aligning `ml/` with
+`origin/feature/All-ml-models` and wiring both `realtime_kline_ingestion` and
+`ml_model_retraining` to the new package layout.
 
 ## Current system
 
@@ -41,11 +42,25 @@ is `2026-08-01`.
 
 Shared feature code is in `ml/features/feature_engineering.py`; Airflow tasks
 call it through `services/database/feature_generation.py`, which delegates to
-`ml.features.generate_features`. The v1
-`gold.market_features`. The real-time DAG now scores ready Gold rows through
-four parallel branches, publishes combined events to Kafka, and saves output
-history to PostgreSQL. Missing supervised champions skip cleanly; anomaly
-rules provide cold-start scoring.
+`ml.features.generate_features`. The `ml/` directory matches
+`origin/feature/All-ml-models` exactly (including `ml/artifacts/initial_models/`).
+
+The real-time DAG scores ready Gold rows through four parallel branches via
+`services/predictions/live_prediction_service.py`, publishes combined events to
+Kafka, and saves output history to PostgreSQL. It supports both `sklearn` and
+`xgboost` Booster MLflow flavors, decodes direction probabilities and raw
+unannualized volatility values directly, and falls back to the checked-in
+`ml/artifacts/initial_models/` artifacts (plus rule-based anomaly scoring) when
+MLflow has no `@champion` yet.
+
+The `ml_model_retraining` DAG is scheduled every **15 days**
+(`start_date=2026-12-26`, `catchup=False`, `is_paused_upon_creation=False`), so
+it never fires on first boot. It executes all `ml/models/` trainer CLIs in
+subprocesses through `services/predictions/model_promotion.py` — including both
+XGBoost and Random Forest volatility candidates — compares validation metrics
+from each run's XCom outputs, and updates MLflow `@champion` aliases. All
+current Python training/scoring reads the full available ready Gold history
+(expanding window, chronological 70/15/15 split).
 
 MLflow is included as a local tracking server. Its UI is at
 `http://localhost:5000`; Airflow clients use `http://mlflow:5000`. It stores
@@ -98,7 +113,7 @@ files; syntax compilation, Compose validation, and DAG import checks passed on
 - `scripts/realtime_kline_ingestion/`: numbered real-time tasks and scoring helpers.
 - `scripts/ml_model_retraining/`: numbered retraining and promotion tasks.
 - `services/database/`: shared PostgreSQL and Gold feature-generation compatibility wrapper.
-- `services/predictions/`: reusable live scoring, Kafka, and output persistence.
+- `services/predictions/`: reusable live scoring (`live_prediction_service.py`), trainer subprocess runner & MLflow promotion (`model_promotion.py`), Kafka publishing, and output persistence.
 - `ml/models/`: model training, evaluation, and anomaly scoring code from `origin/feature/All-ml-models`.
 - `ml/features/generate_features.py`: database job that writes Gold features.
 - `airflow/dags/ml_retraining_dag.py`: model training and comparison DAG.
@@ -117,5 +132,3 @@ files; syntax compilation, Compose validation, and DAG import checks passed on
 3. Send a closed candle through the real-time path and verify its event in
    Kafka and history row in PostgreSQL.
 4. Add automated tests for scoring and promotion helpers.
-
-\n

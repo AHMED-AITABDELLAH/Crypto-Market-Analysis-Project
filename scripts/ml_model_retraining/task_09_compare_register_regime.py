@@ -4,10 +4,15 @@ from datetime import timedelta
 
 from airflow.sdk import task
 
-from ml.tracking.model_promotion import compare_and_register_supervised
+from services.predictions.model_promotion import promote_best_candidate
 
 
 @task(retries=2, retry_delay=timedelta(seconds=30))
-def compare_register_regime_task():
+def compare_register_regime_task(kmeans_result: dict, gmm_result: dict):
     """Select by validation silhouette and update the regime champion alias."""
-    return compare_and_register_supervised("market_regime")
+    return promote_best_candidate(
+        [kmeans_result, gmm_result],
+        metric_key="silhouette",
+        higher_is_better=True,
+        task_name="market_regime",
+    )

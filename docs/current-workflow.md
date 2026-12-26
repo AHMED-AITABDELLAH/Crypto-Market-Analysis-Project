@@ -67,7 +67,8 @@ flowchart TB
     direction2[Train XGBoost direction]
     directioncompare[Compare direction validation scores and register winner]
     vol1[Train XGBoost volatility]
-    volcompare[Register XGBoost volatility model]
+    vol2[Train Random Forest volatility]
+    volcompare[Compare volatility validation MAE and register winner]
     regime1[Train K-Means]
     regime2[Train Gaussian Mixture]
     regimecompare[Compare regime validation scores and register winner]
@@ -76,12 +77,14 @@ flowchart TB
     prepareml --> direction1
     prepareml --> direction2
     prepareml --> vol1
+    prepareml --> vol2
     prepareml --> regime1
     prepareml --> regime2
     prepareml --> anomalytrain
     direction1 --> directioncompare
     direction2 --> directioncompare
     vol1 --> volcompare
+    vol2 --> volcompare
     regime1 --> regimecompare
     regime2 --> regimecompare
     anomalytrain --> anomalyregister
@@ -104,12 +107,19 @@ flowchart TB
 - Direction, volatility, regime, and anomaly scoring fan out after Gold is
   ready. The DAG combines serializable events, publishes them to
   `market.processed.predictions`, then saves output history to PostgreSQL.
-- Missing registered supervised models return an empty branch result, so a
-  first-time stack can continue ingestion. Anomaly rules provide scoring until
-  the Isolation Forest champion is available.
-- `ml_model_retraining` is a separate Airflow DAG and is paused on creation.
-  Trigger it after enough historical Gold data is available. It trains the
-  configured candidate models, selects by validation metrics, and updates MLflow
-  `champion` aliases.
+- Live scoring loads MLflow `@champion` aliases first (supporting both
+  `sklearn` and `xgboost` Booster flavors). When MLflow has no `@champion` yet,
+  [live_prediction_service.py](../services/predictions/live_prediction_service.py)
+  falls back to the checked-in `ml/artifacts/initial_models/` artifacts
+  (`direction-xgboost-v1`, `volatility-xgb-v1`, `regime-kmeans-v1`,
+  `isolation-forest-v1`), and the anomaly branch can also fall back to causal
+  rules from `ml.models.anomaly.rule_based.model`.
+- `ml_model_retraining` is a separate Airflow DAG scheduled every **15 days**
+  (`schedule=timedelta(days=15)`, `start_date=2026-12-26`, `catchup=False`,
+  `is_paused_upon_creation=False`). It does not execute on first boot; its first
+  scheduled run fires after the initial 15-day interval. It executes the
+  `ml/models/` trainers via `services/predictions/model_promotion.py`, compares
+  candidate validation metrics from the current run's XCom outputs, and updates
+  MLflow `@champion` aliases.
 - Real-time and historical candles meet in `silver.candles`; Bronze tables stay
   separate because only real-time records have Kafka coordinates.

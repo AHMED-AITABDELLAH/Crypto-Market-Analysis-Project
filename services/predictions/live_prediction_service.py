@@ -1,22 +1,18 @@
-"""Live scoring adapters for the four output branches in the realtime DAG."""
+"""Live scoring adapters for the four output branches in the realtime DAG.
+
+Heavy ML dependencies (mlflow, pandas, numpy, joblib, ml.*) are imported lazily
+inside the functions that need them so lightweight tasks (combine, publish,
+save) avoid paying the full ML import overhead in each Airflow subprocess.
+"""
 
 from __future__ import annotations
 
 import json
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import joblib
-import mlflow
-import numpy as np
-import pandas as pd
-from psycopg.rows import dict_row
-
-from ml.config import DIRECTION_CLASSES
-from ml.features.feature_engineering import FEATURE_SET_VERSION, MODEL_FEATURES
-from ml.training.regime_data import REGIME_FEATURES, build_regime_features
 from services.database.connection import (
     connect_to_project_database,
     read_required_sql,
@@ -24,11 +20,18 @@ from services.database.connection import (
 
 logger = logging.getLogger(__name__)
 MODEL_NAME_BY_TARGET = {
-    "price_direction": "price_direction_classifier",
-    "volatility": "xgboost_volatility_regressor",
-    "market_regime": "market_regime_classifier",
-    "anomaly": "isolation_forest_market_anomaly_detector",
+    "price_direction": os.getenv("PRICE_DIRECTION_MODEL_NAME", "direction_xgboost_classifier"),
+    "volatility": os.getenv("VOLATILITY_MODEL_NAME", "xgboost_volatility_regressor"),
+    "market_regime": os.getenv("MARKET_REGIME_MODEL_NAME", "kmeans_market_regime"),
+    "anomaly": os.getenv("ANOMALY_MODEL_NAME", "isolation_forest_market_anomaly_detector"),
 }
+INITIAL_ARTIFACT_DIR_BY_TARGET = {
+    "price_direction": "direction-xgboost-v1",
+    "volatility": "volatility-xgb-v1",
+    "market_regime": "regime-kmeans-v1",
+    "anomaly": "isolation-forest-v1",
+}
+_INITIAL_MODELS_ROOT = Path(__file__).resolve().parents[2] / "ml" / "artifacts" / "initial_models"
 
 
 def _model_uri(target: str) -> str:
@@ -41,6 +44,10 @@ def select_live_feature_rows(raw_event_ids: list[int], feature_generation_result
     """Select ready Gold rows for this run and a bounded history for rolling scorers."""
     if not raw_event_ids or not feature_generation_result:
         return {"status": "no_work", "rows": [], "context_rows": []}
+
+    from psycopg.rows import dict_row
+
+    from ml.features.feature_engineering import FEATURE_SET_VERSION
 
     connection = connect_to_project_database()
     try:
@@ -63,7 +70,7 @@ def select_live_feature_rows(raw_event_ids: list[int], feature_generation_result
                 {
                     "symbols": symbols,
                     "feature_set_version": FEATURE_SET_VERSION,
-                    "start_time": min(times) - pd.Timedelta(minutes=120),
+                    "start_time": min(times) - timedelta(minutes=120),
                     "end_time": max(times),
                 },
             )
@@ -99,76 +106,163 @@ def _prediction_event(row: dict, target: str, prediction, model_name: str,
     }
 
 
-def _load_joblib_model(target: str):
-    """Load a checked-in starter artifact if this target has not reached MLflow."""
-    env_name = f"{target.upper()}_STARTER_MODEL_PATH"
-    default_path = Path(__file__).resolve().parents[2] / "ml" / "models" / "starter" / f"{target}.joblib"
-    model_path = Path(os.getenv(env_name, str(default_path)))
-    if not model_path.is_file():
+def _load_registered_model_dir(model_dir: Path):
+    """Load an MLflow model directory produced by All-ml-models (sklearn or xgboost)."""
+    if not model_dir.is_dir():
         return None
-    return joblib.load(model_path)
+    try:
+        if (model_dir / "model.ubj").is_file():
+            import xgboost as xgb
+
+            booster = xgb.Booster()
+            booster.load_model(str(model_dir / "model.ubj"))
+            return booster
+        if (model_dir / "model.pkl").is_file():
+            import joblib
+
+            return joblib.load(model_dir / "model.pkl")
+    except Exception as error:
+        logger.warning(
+            "Failed to load local model artifact from %s (%s: %s).",
+            model_dir,
+            type(error).__name__,
+            error,
+        )
+    return None
+
+
+def _load_local_fallback_model(target: str):
+    """Load a checked-in initial model artifact if MLflow has no champion."""
+    env_name = f"{target.upper()}_STARTER_MODEL_PATH"
+    explicit_path = os.getenv(env_name)
+    if explicit_path:
+        path = Path(explicit_path)
+        if path.is_dir():
+            return _load_registered_model_dir(path)
+        if path.is_file():
+            try:
+                import joblib
+
+                return joblib.load(path)
+            except Exception as error:
+                logger.warning(
+                    "Failed to load local starter artifact from %s (%s: %s).",
+                    path,
+                    type(error).__name__,
+                    error,
+                )
+                return None
+        return None
+
+    artifact_dir = INITIAL_ARTIFACT_DIR_BY_TARGET.get(target)
+    if artifact_dir:
+        registered_dir = _INITIAL_MODELS_ROOT / artifact_dir / "registered_model"
+        model = _load_registered_model_dir(registered_dir)
+        if model is not None:
+            return model
+    return None
 
 
 def _load_mlflow_model(target: str):
     tracking_uri = os.getenv("MLFLOW_TRACKING_URI")
     if not tracking_uri:
         return None, None
+    import importlib
+
+    import mlflow
+
     mlflow.set_tracking_uri(tracking_uri)
     uri = _model_uri(target)
-    try:
-        # All registered champions are logged through MLflow's sklearn flavor.
-        # Loading the estimator directly preserves predict_proba and feature
-        # metadata needed by direction confidence and the feature contract.
-        model = mlflow.sklearn.load_model(uri)
-        version = uri.rsplit("/", 1)[-1]
-        if "@" in version:
+    model = None
+    for loader_name in ("sklearn", "xgboost"):
+        try:
+            loader = getattr(mlflow, loader_name, None) or importlib.import_module(
+                f"mlflow.{loader_name}"
+            )
+            model = loader.load_model(uri)
+            break
+        except Exception:
+            continue
+    if model is None:
+        logger.info("No loadable champion for %s at %s.", target, uri)
+        return None, None
+
+    version = uri.rsplit("/", 1)[-1]
+    if "@" in version:
+        try:
             registered = mlflow.MlflowClient().get_model_version_by_alias(
                 MODEL_NAME_BY_TARGET[target], version.split("@", 1)[1]
             )
             version = str(registered.version)
-        return model, version
-    except Exception as error:
-        logger.info("No loadable champion for %s (%s).", target, type(error).__name__)
-        return None, None
+        except Exception as error:
+            logger.info("Could not resolve champion version for %s (%s).", target, type(error).__name__)
+    return model, version
+
+
+def _predict_raw(model, features):
+    """Run prediction on either an xgboost.Booster or a scikit-learn estimator."""
+    if type(model).__name__ == "Booster" and type(model).__module__.startswith("xgboost"):
+        import xgboost as xgb
+
+        matrix = xgb.DMatrix(features, feature_names=list(features.columns))
+        return model.predict(matrix)
+    return model.predict(features)
 
 
 def _score_supervised(rows: list[dict], target: str) -> list[dict]:
+    if not rows:
+        return []
     model, version = _load_mlflow_model(target)
     if model is None:
-        model = _load_joblib_model(target)
-        version = "starter" if model is not None else None
+        model = _load_local_fallback_model(target)
+        version = INITIAL_ARTIFACT_DIR_BY_TARGET.get(target, "starter") if model is not None else None
     if model is None:
         return []
 
+    import numpy as np
+    import pandas as pd
+
+    from ml.features.feature_engineering import MODEL_FEATURES
+    from ml.models.direction.target import CLASS_NAMES as DIRECTION_CLASSES
+
+    model_name = MODEL_NAME_BY_TARGET[target]
     output = []
     for row in rows:
         features = pd.DataFrame([[row[name] for name in MODEL_FEATURES]], columns=MODEL_FEATURES)
-        raw_prediction = model.predict(features)[0]
+        raw_prediction = _predict_raw(model, features)
         if target == "price_direction":
-            try:
-                numeric_prediction = float(raw_prediction)
-            except (TypeError, ValueError):
-                numeric_prediction = None
-            if numeric_prediction is not None and numeric_prediction.is_integer():
-                class_index = int(numeric_prediction)
-                prediction = (
-                    DIRECTION_CLASSES[class_index]
-                    if 0 <= class_index < len(DIRECTION_CLASSES)
-                    else str(raw_prediction).upper()
-                )
+            arr = np.asarray(raw_prediction)
+            confidence = None
+            if arr.ndim == 2 and arr.shape[1] == len(DIRECTION_CLASSES):
+                class_index = int(np.argmax(arr[0]))
+                prediction = DIRECTION_CLASSES[class_index]
+                confidence = float(np.max(arr[0]))
             else:
-                prediction = str(raw_prediction).upper()
-            probabilities = model.predict_proba(features)[0] if hasattr(model, "predict_proba") else None
-            confidence = float(max(probabilities)) if probabilities is not None else None
+                scalar = arr.reshape(-1)[0]
+                try:
+                    numeric_prediction = float(scalar)
+                except (TypeError, ValueError):
+                    numeric_prediction = None
+                if numeric_prediction is not None and numeric_prediction.is_integer():
+                    class_index = int(numeric_prediction)
+                    prediction = (
+                        DIRECTION_CLASSES[class_index]
+                        if 0 <= class_index < len(DIRECTION_CLASSES)
+                        else str(scalar).upper()
+                    )
+                else:
+                    prediction = str(scalar).upper()
+                if hasattr(model, "predict_proba"):
+                    probabilities = model.predict_proba(features)[0]
+                    confidence = float(np.max(probabilities))
             output.append(_prediction_event(
-                row, target, prediction, MODEL_NAME_BY_TARGET[target], version, confidence=confidence
+                row, target, prediction, model_name, version, confidence=confidence
             ))
         else:
-            value = float(np.asarray(raw_prediction).reshape(-1)[0])
-            # The XGBoost volatility model predicts log realized volatility.
-            value = float(np.exp(np.clip(value, -50.0, 50.0)))
+            # All-ml-models volatility models predict unannualized decimal volatility directly.
+            value = float(np.maximum(0.0, np.asarray(raw_prediction, dtype=float).reshape(-1)[0]))
             output.append(_prediction_event(
-                row, target, value, MODEL_NAME_BY_TARGET[target], version,
+                row, target, value, model_name, version,
                 prediction_value=value,
             ))
     return output
@@ -183,32 +277,47 @@ def predict_volatility(selected: dict) -> dict:
 
 
 def classify_market_regime(selected: dict) -> dict:
-    """Score current rows with a champion model or starter bundle, if available."""
+    """Score current rows with a champion model or initial artifact bundle."""
     model_bundle, model_version = _load_mlflow_model("market_regime")
     if model_bundle is None:
-        model_bundle = _load_joblib_model("market_regime")
-        model_version = os.getenv("MARKET_REGIME_STARTER_VERSION", "starter")
+        model_bundle = _load_local_fallback_model("market_regime")
+        model_version = os.getenv(
+            "MARKET_REGIME_STARTER_VERSION",
+            INITIAL_ARTIFACT_DIR_BY_TARGET["market_regime"],
+        )
     if model_bundle is None:
         return {"status": "model_unavailable", "events": []}
+
+    import pandas as pd
+
+    from ml.models.regime.data import REGIME_FEATURES, build_regime_features
 
     context = pd.DataFrame(selected.get("context_rows", []))
     if context.empty:
         return {"status": "context_unavailable", "events": []}
     context["open_time"] = pd.to_datetime(context["open_time"], utc=True)
     context = context.sort_values(["symbol", "open_time"]).reset_index(drop=True)
-    regime_features = build_regime_features(context).dropna()
+    try:
+        regime_features = build_regime_features(context)
+    except ValueError as error:
+        logger.info("Regime context not ready (%s).", error)
+        return {"status": "context_unavailable", "events": []}
+
     keys = {
         (row["symbol"], row["interval"], pd.Timestamp(row["open_time"])): row
         for row in selected.get("rows", [])
     }
+    model_name = MODEL_NAME_BY_TARGET["market_regime"]
     is_bundle = isinstance(model_bundle, dict)
     scaler = model_bundle.get("scaler") if is_bundle else None
     estimator = model_bundle.get("model") if is_bundle else model_bundle
     names = model_bundle.get("names", {}) if is_bundle else {}
     if not names and model_version and os.getenv("MLFLOW_TRACKING_URI"):
         try:
+            import mlflow
+
             registered = mlflow.MlflowClient().get_model_version(
-                MODEL_NAME_BY_TARGET["market_regime"], str(model_version)
+                model_name, str(model_version)
             )
             names = {
                 int(key): value
@@ -217,13 +326,16 @@ def classify_market_regime(selected: dict) -> dict:
         except Exception as error:
             logger.info("Regime cluster names unavailable (%s).", type(error).__name__)
     events = []
-    for index, feature_row in regime_features.iterrows():
-        source = context.loc[index]
-        key = (source["symbol"], source["interval"], pd.Timestamp(source["open_time"]))
+    for _, feature_row in regime_features.iterrows():
+        key = (
+            feature_row["symbol"],
+            feature_row["interval"],
+            pd.Timestamp(feature_row["open_time"]),
+        )
         row = keys.get(key)
         if row is None:
             continue
-        matrix = feature_row[REGIME_FEATURES].to_frame().T
+        matrix = feature_row[REGIME_FEATURES].to_frame().T.to_numpy(dtype=float)
         if scaler is not None:
             matrix = scaler.transform(matrix)
         cluster_value = estimator.predict(matrix)[0]
@@ -234,21 +346,31 @@ def classify_market_regime(selected: dict) -> dict:
             regime_name = names.get(cluster, f"cluster_{cluster}")
         events.append(_prediction_event(
             row, "market_regime", regime_name,
-            "market_regime_classifier", model_version,
+            model_name, model_version,
             confidence=None,
         ))
     return {"status": "scored", "events": events}
 
 
 def score_live_anomalies(selected: dict) -> dict:
-    """Use the registered detector, falling back to causal rules at cold start."""
-    context = pd.DataFrame(selected.get("context_rows", []))
+    """Use the registered detector or initial artifact, falling back to causal rules."""
     targets = selected.get("rows", [])
-    if context.empty or not targets:
+    context_rows = selected.get("context_rows", [])
+    if not context_rows or not targets:
         return {"status": "no_work", "events": []}
 
+    import numpy as np
+    import pandas as pd
+
+    from ml.features.feature_engineering import MODEL_FEATURES
+    from ml.models.anomaly.rule_based.model import RuleConfig, score_rule_anomalies
+
+    context = pd.DataFrame(context_rows)
     context["open_time"] = pd.to_datetime(context["open_time"], utc=True)
     model, model_version = _load_mlflow_model("anomaly")
+    if model is None:
+        model = _load_local_fallback_model("anomaly")
+        model_version = INITIAL_ARTIFACT_DIR_BY_TARGET["anomaly"] if model is not None else None
     if model is not None:
         matrix = context.loc[:, MODEL_FEATURES].apply(pd.to_numeric, errors="coerce")
         scores = -model.score_samples(matrix)
@@ -260,9 +382,8 @@ def score_live_anomalies(selected: dict) -> dict:
         anomalies["model_name"] = MODEL_NAME_BY_TARGET["anomaly"]
         anomalies["model_version"] = model_version
     else:
-        from ml.anomalies.isolation_forest.rules import RuleConfig, score_rule_anomalies
-
         anomalies = score_rule_anomalies(context, RuleConfig())
+
     target_keys = {
         (row["symbol"], row["interval"], pd.Timestamp(row["open_time"]))
         for row in targets

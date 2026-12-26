@@ -9,6 +9,7 @@ Task order: validate -> Bronze -> Silver -> Gold -> select row -> four parallel
 scoring branches -> combine -> publish Kafka -> persist PostgreSQL history.
 """
 
+from datetime import timedelta
 import os
 
 from airflow.providers.apache.kafka.triggers.await_message import AwaitMessageTrigger

@@ -209,6 +209,7 @@ def train_random_forest_volatility(
             sk_model=model,
             name="random_forest_model",
             input_example=train_x.head(5),
+            skops_trusted_types=["sklearn.tree._tree.Tree"],
         )
         active_run = mlflow.active_run()
         if active_run is None:

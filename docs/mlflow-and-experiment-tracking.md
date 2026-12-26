@@ -54,10 +54,19 @@ when available, publishes combined events to Kafka, and stores PostgreSQL
 history. See [ML model structure and workflows](ml-models-and-anomalies.md) for
 the task and output contracts.
 
-Live inference loads the registered `champion` alias. Before the first model
-registration, supervised branches return no prediction and the anomaly branch
-uses the causal rule fallback. Generated comparison files and arbitrary local
-training outputs are not committed as starter models.
+Live inference loads the registered `@champion` alias (supporting both
+`sklearn` and `xgboost` Booster flavors). Before the first retraining run
+registers champions in MLflow, `services/predictions/live_prediction_service.py`
+falls back to the checked-in initial model artifacts under
+`ml/artifacts/initial_models/` (`direction-xgboost-v1`, `volatility-xgb-v1`,
+`regime-kmeans-v1`, `isolation-forest-v1`), and the anomaly branch falls back
+to causal rule scoring if no Isolation Forest model is available.
+
+Retraining runs every 15 days via `ml_model_retraining` (without firing on
+first boot) using `services/predictions/model_promotion.py` to execute the
+`ml/models/` trainer CLIs and promote winning candidate versions to
+`@champion` based on validation metrics (`macro_f1` for direction, lowest MAE
+for volatility across XGBoost and Random Forest, `silhouette` for regime).
 
 ## Version and references
 

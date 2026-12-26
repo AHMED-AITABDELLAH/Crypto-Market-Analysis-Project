@@ -172,6 +172,10 @@ CREATE TABLE IF NOT EXISTS gold.market_predictions (
         ON DELETE CASCADE
 );
 
+ALTER TABLE gold.market_predictions
+    ADD COLUMN IF NOT EXISTS prediction_value DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS scoring_context TEXT NOT NULL DEFAULT 'legacy_unclassified';
+
 CREATE INDEX IF NOT EXISTS idx_market_predictions_model_time
     ON gold.market_predictions (model_name, model_version, open_time DESC);
 CREATE INDEX IF NOT EXISTS idx_market_predictions_context_time
@@ -200,6 +204,10 @@ CREATE TABLE IF NOT EXISTS gold.market_anomalies (
         )
         ON DELETE CASCADE
 );
+
+ALTER TABLE gold.market_anomalies
+    ADD COLUMN IF NOT EXISTS scoring_context TEXT NOT NULL DEFAULT 'legacy_unclassified',
+    ADD COLUMN IF NOT EXISTS mlflow_run_id TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_market_anomalies_model_time
     ON gold.market_anomalies (model_name, model_version, open_time DESC);
