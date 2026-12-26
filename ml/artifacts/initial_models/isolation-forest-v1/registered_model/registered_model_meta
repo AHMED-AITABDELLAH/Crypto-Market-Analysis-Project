@@ -1,0 +1,2 @@
+model_name: isolation_forest_market_anomaly_detector
+model_version: '1'

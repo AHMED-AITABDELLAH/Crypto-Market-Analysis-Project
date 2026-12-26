@@ -1,0 +1,54 @@
+{
+  "model_name": "gaussian_mixture_market_regime",
+  "model_family": "gaussian_mixture",
+  "feature_set_version": "v1",
+  "features": "[\"regime_return\", \"regime_vol\", \"regime_momentum\", \"regime_volume\"]",
+  "selected_cluster_count": 2,
+  "candidate_cluster_counts": "[2, 3, 4, 5, 6, 8]",
+  "random_state": 42,
+  "train_rows": 360430,
+  "validation_rows": 77235,
+  "test_rows": 77235,
+  "train_cutoff": "2026-09-08T10:09:00+00:00",
+  "validation_test_cutoff": "2026-11-01T01:24:00+00:00",
+  "covariance_type": "full",
+  "n_init": 2,
+  "max_iter": 200,
+  "reg_covar": 1e-06,
+  "candidate_component_counts": "[2, 3, 4, 5, 6, 8]",
+  "stability_ari_train_halves": 0.5511806328192246,
+  "cluster_names": {
+    "0": "bear_lowvol",
+    "1": "bull_highvol"
+  },
+  "training_cluster_profiles": [
+    {
+      "cluster": 0,
+      "regime_return": -5.055560540644972e-07,
+      "regime_vol": 0.00037637293160918474,
+      "regime_momentum": -3.390403356626389e-06,
+      "regime_volume": -0.0035599106291564595,
+      "n": 263705
+    },
+    {
+      "cluster": 1,
+      "regime_return": 9.459384826157231e-07,
+      "regime_vol": 0.0009327414906734094,
+      "regime_momentum": 9.315396236479907e-07,
+      "regime_volume": 0.007129573058380923,
+      "n": 96725
+    }
+  ],
+  "validation_metrics": {
+    "silhouette": 0.4065123330934846,
+    "davies_bouldin": 2.6948799120202778,
+    "calinski_harabasz": 7477.674804511259
+  },
+  "test_metrics": {
+    "silhouette": 0.16993607575947176,
+    "davies_bouldin": 2.1376152728697986,
+    "calinski_harabasz": 9198.663807517245,
+    "coherence_ari_reference_only": 0.2992970371773424
+  },
+  "coherence_warning": "reference labels are circular rule diagnostics, not ground truth"
+}

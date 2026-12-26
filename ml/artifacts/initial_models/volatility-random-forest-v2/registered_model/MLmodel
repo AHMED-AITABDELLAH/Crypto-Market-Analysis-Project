@@ -1,0 +1,50 @@
+artifact_path: mlflow-artifacts:/3/models/m-e19e09748ab248abadd29ed9d3b41271/artifacts
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.pkl
+    predict_fn: predict
+    python_version: 3.14.6
+  sklearn:
+    code: null
+    pickled_model: model.pkl
+    serialization_format: cloudpickle
+    sklearn_version: 1.10.0
+    skops_trusted_types: null
+is_signature_from_type_hint: false
+mlflow_version: 3.12.1
+model_id: m-e19e09748ab248abadd29ed9d3b41271
+model_size_bytes: 31045310
+model_uuid: m-e19e09748ab248abadd29ed9d3b41271
+prompts: null
+run_id: b5cb872e5edc48be872e67a4653f5e17
+saved_input_example_info:
+  artifact_path: input_example.json
+  pandas_orient: split
+  serving_input_path: serving_input_example.json
+  type: dataframe
+signature:
+  inputs: '[{"type": "double", "name": "return_1m", "required": true}, {"type": "double",
+    "name": "return_5m", "required": true}, {"type": "double", "name": "return_15m",
+    "required": true}, {"type": "double", "name": "return_60m", "required": true},
+    {"type": "double", "name": "price_to_SMA_20", "required": true}, {"type": "double",
+    "name": "EMA_9_to_EMA_21", "required": true}, {"type": "double", "name": "RSI_14",
+    "required": true}, {"type": "double", "name": "MACD_pct", "required": true}, {"type":
+    "double", "name": "MACD_signal_pct", "required": true}, {"type": "double", "name":
+    "realized_vol_5m", "required": true}, {"type": "double", "name": "realized_vol_15m",
+    "required": true}, {"type": "double", "name": "realized_vol_60m", "required":
+    true}, {"type": "double", "name": "ATR_14_pct", "required": true}, {"type": "double",
+    "name": "volume_change", "required": true}, {"type": "double", "name": "volume_zscore",
+    "required": true}, {"type": "double", "name": "high_low_range", "required": true},
+    {"type": "double", "name": "body_size", "required": true}, {"type": "long", "name":
+    "candle_dir", "required": true}, {"type": "double", "name": "upper_wick", "required":
+    true}, {"type": "double", "name": "lower_wick", "required": true}, {"type": "double",
+    "name": "bollinger_width", "required": true}, {"type": "double", "name": "bollinger_position",
+    "required": true}]'
+  outputs: '[{"type": "double", "required": true}]'
+  params: null
+type_hint_from_example: false
+utc_time_created: '2026-12-20 21:47:59.997760'

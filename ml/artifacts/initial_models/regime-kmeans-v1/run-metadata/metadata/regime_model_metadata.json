@@ -1,0 +1,59 @@
+{
+  "model_name": "kmeans_market_regime",
+  "model_family": "kmeans",
+  "feature_set_version": "v1",
+  "features": "[\"regime_return\", \"regime_vol\", \"regime_momentum\", \"regime_volume\"]",
+  "selected_cluster_count": 3,
+  "candidate_cluster_counts": "[2, 3, 4, 5, 6, 8]",
+  "random_state": 42,
+  "train_rows": 360430,
+  "validation_rows": 77235,
+  "test_rows": 77235,
+  "train_cutoff": "2026-09-08T10:09:00+00:00",
+  "validation_test_cutoff": "2026-11-01T01:24:00+00:00",
+  "n_init": 10,
+  "stability_ari_train_halves": 0.6340485402759218,
+  "cluster_names": {
+    "0": "bull_lowvol",
+    "1": "bear_highvol",
+    "2": "bull_highvol"
+  },
+  "training_cluster_profiles": [
+    {
+      "cluster": 0,
+      "regime_return": 5.008075284647081e-07,
+      "regime_vol": 0.00038976898926391246,
+      "regime_momentum": 2.552925643035667e-06,
+      "regime_volume": -0.011356103691044108,
+      "n": 266214
+    },
+    {
+      "cluster": 1,
+      "regime_return": -8.015061682367778e-05,
+      "regime_vol": 0.0009050320090561014,
+      "regime_momentum": -0.00045761277628015835,
+      "regime_volume": 0.03901402532119816,
+      "n": 49827
+    },
+    {
+      "cluster": 2,
+      "regime_return": 8.602403860381214e-05,
+      "regime_vol": 0.0009149530963131411,
+      "regime_momentum": 0.00048025150621808433,
+      "regime_volume": 0.018699309962794078,
+      "n": 44389
+    }
+  ],
+  "validation_metrics": {
+    "silhouette": 0.39440927989383,
+    "davies_bouldin": 1.1129502952945347,
+    "calinski_harabasz": 20515.059425610645
+  },
+  "test_metrics": {
+    "silhouette": 0.2952238592217713,
+    "davies_bouldin": 1.1257687249102786,
+    "calinski_harabasz": 29227.395991291312,
+    "coherence_ari_reference_only": 0.3640643070761187
+  },
+  "coherence_warning": "reference labels are circular rule diagnostics, not ground truth"
+}

@@ -40,8 +40,8 @@ is `2026-08-01`.
 ### Gold and MLflow
 
 Shared feature code is in `ml/features/feature_engineering.py`; Airflow tasks
-call it through `services/database/feature_generation.py`. The v1
-feature set supports closed 1-minute candles and writes versioned rows to
+call it through `services/database/feature_generation.py`, which delegates to
+`ml.features.generate_features`. The v1
 `gold.market_features`. The real-time DAG now scores ready Gold rows through
 four parallel branches, publishes combined events to Kafka, and saves output
 history to PostgreSQL. Missing supervised champions skip cleanly; anomaly
@@ -97,9 +97,10 @@ files; syntax compilation, Compose validation, and DAG import checks passed on
 - `scripts/historical_kline_ingestion/`: historical task code.
 - `scripts/realtime_kline_ingestion/`: numbered real-time tasks and scoring helpers.
 - `scripts/ml_model_retraining/`: numbered retraining and promotion tasks.
-- `services/database/`: shared PostgreSQL and Gold feature-generation services.
+- `services/database/`: shared PostgreSQL and Gold feature-generation compatibility wrapper.
 - `services/predictions/`: reusable live scoring, Kafka, and output persistence.
-- `ml/tracking/model_promotion.py`: validation-based champion registration.
+- `ml/models/`: model training, evaluation, and anomaly scoring code from `origin/feature/All-ml-models`.
+- `ml/features/generate_features.py`: database job that writes Gold features.
 - `airflow/dags/ml_retraining_dag.py`: model training and comparison DAG.
 - `ml/features/`: reusable feature calculations.
 - `database/001_initialize_database.sql`: project schemas and table DDL.
