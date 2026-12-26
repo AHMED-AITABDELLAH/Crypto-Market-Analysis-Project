@@ -1,7 +1,0 @@
-# Isolated offline training dependencies. These are not installed in Airflow.
-pandas
-numpy
-psycopg[binary]
-xgboost-cpu==3.4.1
-mlflow==3.18.1
-scikit-learn

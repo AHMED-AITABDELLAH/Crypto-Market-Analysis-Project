@@ -1,1 +1,0 @@
-"""Tests for the Isolation Forest anomaly candidate."""

@@ -1,1 +1,0 @@
-"""Tests for the Logistic Regression direction candidate."""
