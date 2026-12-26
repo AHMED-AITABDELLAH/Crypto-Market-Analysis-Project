@@ -36,12 +36,14 @@ def main() -> None:
         default=os.environ.get("MLFLOW_TRACKING_URI"),
         help="MLflow tracking URI; defaults to MLFLOW_TRACKING_URI",
     )
-    parser.add_argument("--n-estimators", type=int, default=200)
-    parser.add_argument("--max-depth", type=int)
-    parser.add_argument("--min-samples-leaf", type=int, default=2)
-    parser.add_argument("--max-features", type=_parse_max_features, default=1.0)
+    parser.add_argument("--n-estimators", type=int, default=100)
+    parser.add_argument("--max-depth", type=int, default=12)
+    parser.add_argument("--min-samples-split", type=int, default=10)
+    parser.add_argument("--min-samples-leaf", type=int, default=5)
+    parser.add_argument("--max-features", type=_parse_max_features, default=0.8)
+    parser.add_argument("--max-samples", type=float, default=0.8)
     parser.add_argument("--random-state", type=int, default=42)
-    parser.add_argument("--n-jobs", type=int, default=1)
+    parser.add_argument("--n-jobs", type=int, default=-1)
     args = parser.parse_args()
     if not args.tracking_uri:
         parser.error("set MLFLOW_TRACKING_URI or pass --tracking-uri")
@@ -54,8 +56,10 @@ def main() -> None:
     config = RandomForestConfig(
         n_estimators=args.n_estimators,
         max_depth=args.max_depth,
+        min_samples_split=args.min_samples_split,
         min_samples_leaf=args.min_samples_leaf,
         max_features=args.max_features,
+        max_samples=args.max_samples,
         random_state=args.random_state,
         n_jobs=args.n_jobs,
     )

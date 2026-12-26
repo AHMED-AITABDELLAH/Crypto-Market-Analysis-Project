@@ -31,20 +31,26 @@ RUN_NAME = "volatility-random-forest-15m"
 class RandomForestConfig:
     """Initial, reproducible Random Forest candidate configuration."""
 
-    n_estimators: int = 200
-    max_depth: int | None = None
-    min_samples_leaf: int = 2
-    max_features: float | str | None = 1.0
+    n_estimators: int = 100
+    max_depth: int | None = 12
+    min_samples_split: int = 10
+    min_samples_leaf: int = 5
+    max_features: float | str | None = 0.8
+    max_samples: float | None = 0.8
     random_state: int = 42
-    n_jobs: int = 1
+    n_jobs: int = -1
 
     def __post_init__(self) -> None:
         if self.n_estimators < 1:
             raise ValueError("n_estimators must be at least 1")
         if self.max_depth is not None and self.max_depth < 1:
             raise ValueError("max_depth must be None or at least 1")
+        if self.min_samples_split < 2:
+            raise ValueError("min_samples_split must be at least 2")
         if self.min_samples_leaf < 1:
             raise ValueError("min_samples_leaf must be at least 1")
+        if self.max_samples is not None and not 0 < self.max_samples <= 1:
+            raise ValueError("max_samples must be None or a fraction in (0, 1]")
         if self.random_state < 0:
             raise ValueError("random_state must be non-negative")
         if self.n_jobs == 0:
