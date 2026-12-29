@@ -1,0 +1,665 @@
+{
+  "compatibilityLevel": 1606,
+  "model": {
+    "annotations": [
+      {
+        "name": "PBI_QueryOrder",
+        "value": "[\"Market\",\"Predictions\",\"Anomalies\",\"Symbols\",\"Server\",\"Database\"]"
+      },
+      {
+        "name": "PBI_ProTooling",
+        "value": "[\"DevMode\"]"
+      }
+    ],
+    "culture": "en-US",
+    "dataAccessOptions": {
+      "legacyRedirects": true,
+      "returnErrorValuesAsNull": true
+    },
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "expressions": [
+      {
+        "name": "Server",
+        "annotations": [
+          {
+            "name": "PBI_ResultType",
+            "value": "Text"
+          }
+        ],
+        "expression": "\"localhost:5432\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]",
+        "kind": "m",
+        "lineageTag": "e8037669-64f6-4d2b-a693-f3b4fdbc070c"
+      },
+      {
+        "name": "Database",
+        "annotations": [
+          {
+            "name": "PBI_ResultType",
+            "value": "Text"
+          }
+        ],
+        "expression": "\"crypto_market\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]",
+        "kind": "m",
+        "lineageTag": "5901e63e-383e-4f79-af6e-c2ed2aaeb9a5"
+      }
+    ],
+    "relationships": [
+      {
+        "name": "rel_Market",
+        "fromColumn": "symbol",
+        "fromTable": "Market",
+        "toColumn": "symbol",
+        "toTable": "Symbols"
+      },
+      {
+        "name": "rel_Predictions",
+        "fromColumn": "symbol",
+        "fromTable": "Predictions",
+        "toColumn": "symbol",
+        "toTable": "Symbols"
+      },
+      {
+        "name": "rel_Anomalies",
+        "fromColumn": "symbol",
+        "fromTable": "Anomalies",
+        "toColumn": "symbol",
+        "toTable": "Symbols"
+      }
+    ],
+    "sourceQueryCulture": "fr-FR",
+    "tables": [
+      {
+        "name": "Market",
+        "columns": [
+          {
+            "name": "symbol",
+            "dataType": "string",
+            "lineageTag": "7fc49b12-ae13-4dae-94e5-f3f601b5e236",
+            "sourceColumn": "symbol",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "open_time",
+            "dataType": "dateTime",
+            "lineageTag": "44d5eb26-9ea1-45c9-b7d0-706d7f34889f",
+            "sourceColumn": "open_time",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "open_price",
+            "dataType": "double",
+            "lineageTag": "91c5b5d3-0ced-4fd1-8f20-cc34bece23ad",
+            "sourceColumn": "open_price",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "high_price",
+            "dataType": "double",
+            "lineageTag": "d0f8a6ef-928b-4cda-8db8-70877753dfe3",
+            "sourceColumn": "high_price",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "low_price",
+            "dataType": "double",
+            "lineageTag": "a3be9d97-74da-40ee-b274-03cfb0adcf8c",
+            "sourceColumn": "low_price",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "close_price",
+            "dataType": "double",
+            "lineageTag": "7d2e1575-8fe5-4c4e-a8f3-ee34b415e959",
+            "sourceColumn": "close_price",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "volume",
+            "dataType": "double",
+            "lineageTag": "16a642c4-c89f-476c-a8d4-5500dadd0de9",
+            "sourceColumn": "volume",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "sma_20",
+            "dataType": "double",
+            "lineageTag": "a369b373-d629-4314-adc0-1fff01ae1c39",
+            "sourceColumn": "sma_20",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ema_9",
+            "dataType": "double",
+            "lineageTag": "44eae63c-9bc0-40aa-991c-965ef7083f58",
+            "sourceColumn": "ema_9",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "rsi_14",
+            "dataType": "double",
+            "lineageTag": "47821726-9538-4128-9401-fa881429ca22",
+            "sourceColumn": "rsi_14",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "macd",
+            "dataType": "double",
+            "lineageTag": "478a4ec0-d2aa-4356-a4fe-ee47f46a3d79",
+            "sourceColumn": "macd",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "atr_14",
+            "dataType": "double",
+            "lineageTag": "aea3e978-082a-477a-b5a6-f82b299d6836",
+            "sourceColumn": "atr_14",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "bollinger_position",
+            "dataType": "double",
+            "lineageTag": "36f99281-1394-4894-812e-50a6acbc12ba",
+            "sourceColumn": "bollinger_position",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "volume_zscore",
+            "dataType": "double",
+            "lineageTag": "86c78c05-9064-41e4-843b-ae3a598ac30a",
+            "sourceColumn": "volume_zscore",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "realized_vol_15m",
+            "dataType": "double",
+            "lineageTag": "8f6c27f1-e2bf-4d2b-a849-5165ff748b43",
+            "sourceColumn": "realized_vol_15m",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "e5717142-ade2-41e0-8a08-489523969ec5",
+        "measures": [
+          {
+            "name": "Latest Price",
+            "expression": "VAR T = CALCULATE(MAX(Market[open_time]), FILTER(Market, NOT ISBLANK(Market[close_price]))) RETURN CALCULATE(MAX(Market[close_price]), Market[open_time] = T)",
+            "formatString": "$#,0.00",
+            "lineageTag": "96a7eccc-452b-4671-81c4-0387caf287d7"
+          },
+          {
+            "name": "Volume 24h",
+            "expression": "SUM(Market[volume])",
+            "formatString": "#,0.00",
+            "lineageTag": "332e532d-fd1b-441a-8690-0da328bc3a95"
+          },
+          {
+            "name": "RSI 14",
+            "expression": "VAR T = CALCULATE(MAX(Market[open_time]), FILTER(Market, NOT ISBLANK(Market[rsi_14]))) RETURN CALCULATE(MAX(Market[rsi_14]), Market[open_time] = T)",
+            "formatString": "0.00",
+            "lineageTag": "0ad43f87-9845-44f4-80e3-c53594f9feaa"
+          },
+          {
+            "name": "MACD Value",
+            "expression": "VAR T = CALCULATE(MAX(Market[open_time]), FILTER(Market, NOT ISBLANK(Market[macd]))) RETURN CALCULATE(MAX(Market[macd]), Market[open_time] = T)",
+            "formatString": "0.00",
+            "lineageTag": "6b9add52-6d75-487d-94f4-f7eb7d56d80e"
+          },
+          {
+            "name": "ATR 14",
+            "expression": "VAR T = CALCULATE(MAX(Market[open_time]), FILTER(Market, NOT ISBLANK(Market[atr_14]))) RETURN CALCULATE(MAX(Market[atr_14]), Market[open_time] = T)",
+            "formatString": "0.00",
+            "lineageTag": "271ee70c-9788-493d-bcd4-30d7706a0619"
+          },
+          {
+            "name": "Bollinger Position",
+            "expression": "VAR T = CALCULATE(MAX(Market[open_time]), FILTER(Market, NOT ISBLANK(Market[bollinger_position]))) RETURN CALCULATE(MAX(Market[bollinger_position]), Market[open_time] = T)",
+            "formatString": "0.00",
+            "lineageTag": "376d0268-e784-4a1b-8c92-94c312cfb592"
+          },
+          {
+            "name": "Volume Z-Score",
+            "expression": "VAR T = CALCULATE(MAX(Market[open_time]), FILTER(Market, NOT ISBLANK(Market[volume_zscore]))) RETURN CALCULATE(MAX(Market[volume_zscore]), Market[open_time] = T)",
+            "formatString": "0.00",
+            "lineageTag": "67e16068-683f-40e0-a467-7489dab228a5"
+          },
+          {
+            "name": "Volatility Forecast",
+            "expression": "VAR R = TOPN(1, FILTER(Predictions, Predictions[model_name] = \"xgboost_volatility_regressor\"), Predictions[open_time], DESC, Predictions[predicted_at], DESC) RETURN MAXX(R, Predictions[prediction_value])",
+            "formatString": "0.00%",
+            "lineageTag": "6371a2ff-1a75-4575-b00d-e8db3cb64787"
+          },
+          {
+            "name": "Direction Forecast",
+            "expression": "COALESCE([Direction Raw], \"No forecast\")",
+            "lineageTag": "3125c5ac-a260-4db8-854d-e92115df5c3a"
+          },
+          {
+            "name": "Direction Raw",
+            "expression": "VAR R = TOPN(1, FILTER(Predictions, Predictions[model_name] = \"direction_xgboost_classifier\"), Predictions[open_time], DESC, Predictions[predicted_at], DESC) RETURN MAXX(R, Predictions[prediction], TRUE())",
+            "lineageTag": "dab9c4d5-7fd5-4588-a6b2-f6364b98e394"
+          },
+          {
+            "name": "Regime Raw",
+            "expression": "VAR R = TOPN(1, FILTER(Predictions, Predictions[model_name] = \"kmeans_market_regime\"), Predictions[open_time], DESC, Predictions[predicted_at], DESC) RETURN MAXX(R, Predictions[prediction], TRUE())",
+            "lineageTag": "3d36ea74-bc0a-4ca9-8a99-9dd3654179a1"
+          },
+          {
+            "name": "Regime Version",
+            "expression": "VAR R = TOPN(1, FILTER(Predictions, Predictions[model_name] = \"kmeans_market_regime\"), Predictions[open_time], DESC, Predictions[predicted_at], DESC) RETURN MAXX(R, Predictions[model_version], TRUE())",
+            "lineageTag": "49c36123-4609-4530-89ad-8683956f8d1a"
+          },
+          {
+            "name": "Market Regime",
+            "expression": "VAR C = [Regime Raw] RETURN IF(ISBLANK(C), \"No regime\", IF([Regime Version] = \"regime-kmeans-v1\", SWITCH(C, \"cluster_0\", \"Bull · low volatility\", \"cluster_1\", \"Bear · high volatility\", \"cluster_2\", \"Bull · high volatility\", C), C))",
+            "lineageTag": "c9a9e37b-9382-46ba-b677-9a42dda7a2ad"
+          },
+          {
+            "name": "Latest Anomaly",
+            "expression": "VAR T = MAX(Anomalies[detected_at]) RETURN IF(ISBLANK(T), \"✓ No anomaly\", \"⚠ Detected \" & FORMAT(T, \"HH:mm\"))",
+            "lineageTag": "a4f0adff-beb1-4224-92a0-2605e2ce9da2"
+          },
+          {
+            "name": "Close",
+            "expression": "AVERAGE(Market[close_price])",
+            "lineageTag": "60f0af21-e6ac-46d8-8f09-b2b4e1f2729a"
+          },
+          {
+            "name": "SMA 20",
+            "expression": "AVERAGE(Market[sma_20])",
+            "lineageTag": "825b6738-bc29-450e-9def-588f6330a86e"
+          },
+          {
+            "name": "EMA 9",
+            "expression": "AVERAGE(Market[ema_9])",
+            "lineageTag": "b8bee082-08a4-46be-b679-f01afff4272d"
+          },
+          {
+            "name": "Volume par minute",
+            "expression": "SUM(Market[volume])",
+            "lineageTag": "cc952192-7299-4b99-a162-1868a9932d86"
+          },
+          {
+            "name": "Volatilite 15m",
+            "expression": "AVERAGE(Market[realized_vol_15m])",
+            "lineageTag": "1539c780-06c9-48ee-930e-ca9a122eb8af"
+          },
+          {
+            "name": "Change 24h",
+            "expression": "VAR F = MIN(Market[open_time]) VAR P = CALCULATE(AVERAGE(Market[close_price]), Market[open_time] = F) RETURN DIVIDE([Latest Price] - P, P)",
+            "formatString": "+0.00%;-0.00%;0.00%",
+            "lineageTag": "00f19b3d-3957-419c-b45c-41c5339020d9"
+          },
+          {
+            "name": "Forecast Series",
+            "expression": "CALCULATE(AVERAGE(Predictions[prediction_value]), Predictions[model_name] = \"xgboost_volatility_regressor\")",
+            "formatString": "0.00%",
+            "lineageTag": "03292e7a-208a-4caf-9aca-b6ef150dc979"
+          },
+          {
+            "name": "Latest Candle UTC",
+            "expression": "FORMAT(MAX(Market[open_time]), \"dd/MM HH:mm\")",
+            "lineageTag": "7fbd322e-6b7e-4c54-a80f-2b8ebee2a665"
+          },
+          {
+            "name": "Minutes Since Candle",
+            "expression": "DATEDIFF(MAX(Market[open_time]), UTCNOW(), MINUTE)",
+            "formatString": "#,0",
+            "lineageTag": "c522fce5-16ed-450a-a499-5767d15281e1"
+          },
+          {
+            "name": "Candles Loaded",
+            "expression": "COUNTROWS(Market)",
+            "formatString": "#,0",
+            "lineageTag": "83369102-8a0c-4641-a772-01ab5e278735"
+          },
+          {
+            "name": "Missing Minutes",
+            "expression": "IF(ISBLANK(MAX(Market[open_time])), BLANK(), DATEDIFF(MIN(Market[open_time]), MAX(Market[open_time]), MINUTE) + 1 - COUNTROWS(Market) + 0)",
+            "formatString": "#,0",
+            "lineageTag": "95ecdee7-c1fc-4bc0-bfc0-bf845964b85e"
+          },
+          {
+            "name": "Rows Without Indicators",
+            "expression": "COUNTROWS(FILTER(Market, ISBLANK(Market[rsi_14]))) + 0",
+            "formatString": "#,0",
+            "lineageTag": "dc2c2b45-eb38-45f1-93c4-f151b60ac79d"
+          },
+          {
+            "name": "Price Delta",
+            "expression": "VAR F = MIN(Market[open_time]) VAR P = CALCULATE(AVERAGE(Market[close_price]), Market[open_time] = F) RETURN [Latest Price] - P",
+            "formatString": "+$#,0.00;-$#,0.00",
+            "lineageTag": "525f0b27-a1ad-4a25-92c8-b3922cf690ef"
+          },
+          {
+            "name": "Volume USDT",
+            "expression": "\"approx. $\" & FORMAT(SUMX(Market, Market[volume] * Market[close_price]) / 1000000, \"#,0.0\") & \"M\"",
+            "lineageTag": "3ec7be27-50f4-4726-94c6-c4b1cf1a75b4"
+          },
+          {
+            "name": "Volatility Level",
+            "expression": "VAR F = [Volatility Forecast] VAR A = AVERAGE(Market[realized_vol_15m]) RETURN IF(ISBLANK(F), \"No forecast\", IF(F > 1.2 * A, \"Above 24h average\", IF(F < 0.8 * A, \"Below 24h average\", \"Near 24h average\")))",
+            "lineageTag": "5607d6fc-1254-4958-96ee-86eff1a94d40"
+          },
+          {
+            "name": "Regime Note",
+            "expression": "\"K-Means classifier\"",
+            "lineageTag": "a737ce49-de85-442d-b687-42d5f6df6dee"
+          },
+          {
+            "name": "Direction Label",
+            "expression": "VAR D = [Direction Raw] RETURN SWITCH(D, \"UP\", \"▲ UP\", \"DOWN\", \"▼ DOWN\", \"SIDEWAYS\", \"► SIDEWAYS\", \"No forecast\")",
+            "lineageTag": "32a1e20c-f1dd-4e00-84e1-bfc9315f63c1"
+          },
+          {
+            "name": "Confidence Text",
+            "expression": "VAR C = CALCULATE(MAXX(TOPN(1, FILTER(Predictions, Predictions[model_name] = \"direction_xgboost_classifier\"), Predictions[open_time], DESC, Predictions[predicted_at], DESC), Predictions[confidence])) RETURN IF(ISBLANK(C), \"XGBoost · 15 min\", FORMAT(C, \"0%\") & \" confidence · 15 min\")",
+            "lineageTag": "1c826789-7b8f-4e61-9fe8-a19cde722e73"
+          },
+          {
+            "name": "Anomaly Reason",
+            "expression": "VAR R = TOPN(1, Anomalies, Anomalies[detected_at], DESC) VAR X = MAXX(R, Anomalies[reason], TRUE()) RETURN IF(X = \"isolation_forest_score_exceeded_threshold\", \"Isolation Forest: unusual market behaviour\", LEFT(X, 48))",
+            "lineageTag": "00a5f9ea-0a63-4476-a374-d0d345970c9c"
+          },
+          {
+            "name": "RSI Label",
+            "expression": "VAR V = [RSI 14] RETURN IF(V >= 70, \"Overbought\", IF(V <= 30, \"Oversold\", \"Neutral\"))",
+            "lineageTag": "427f09b2-f0ea-4fc4-98a1-fe8b9bf8d1e9"
+          },
+          {
+            "name": "MACD Label",
+            "expression": "IF([MACD Value] >= 0, \"Bullish momentum\", \"Bearish momentum\")",
+            "lineageTag": "5418abf7-a74b-4750-a676-5ba09f444e19"
+          },
+          {
+            "name": "ATR Label",
+            "expression": "FORMAT(DIVIDE([ATR 14], [Latest Price]), \"0.00%\") & \" of price\"",
+            "lineageTag": "6532786c-b653-41d5-ac3e-909bec6ef514"
+          },
+          {
+            "name": "Bollinger Label",
+            "expression": "VAR V = [Bollinger Position] RETURN IF(V > 0.8, \"Near upper band\", IF(V < 0.2, \"Near lower band\", \"Inside bands\"))",
+            "lineageTag": "be58a5a2-080b-45fb-9767-93915aa30d23"
+          },
+          {
+            "name": "ZScore Label",
+            "expression": "IF(ABS([Volume Z-Score]) > 2, \"Unusual volume\", \"Normal volume\")",
+            "lineageTag": "562604ec-22ce-453b-8ae3-50695a7176f5"
+          },
+          {
+            "name": "EMA Trend",
+            "expression": "VAR E = VALUE(0) VAR T = CALCULATE(MAX(Market[open_time]), FILTER(Market, NOT ISBLANK(Market[sma_20]))) RETURN IF(CALCULATE(MAX(Market[ema_9]), Market[open_time] = T) >= CALCULATE(MAX(Market[sma_20]), Market[open_time] = T), \"Bullish\", \"Bearish\")",
+            "lineageTag": "e6d9031f-31cf-481f-ad41-ae86480f3dfd"
+          },
+          {
+            "name": "EMA Cross Label",
+            "expression": "IF([EMA Trend] = \"Bullish\", \"EMA 9 above SMA 20\", \"EMA 9 below SMA 20\")",
+            "lineageTag": "72be8def-d2d6-48e9-8b53-ba5af9651f25"
+          },
+          {
+            "name": "Delay Text",
+            "expression": "VAR D = [Minutes Since Candle] RETURN IF(ISBLANK(D), \"No data\", D & \" min delay · \" & IF(D <= 3, \"Active\", \"Late\"))",
+            "lineageTag": "eea36f16-c6e0-4c05-8ffe-0f13f465d5e9"
+          },
+          {
+            "name": "Loaded Text",
+            "expression": "\"Closed 1m candles\"",
+            "lineageTag": "13130484-0895-4a22-ab9b-1328232bd2ee"
+          },
+          {
+            "name": "Gap Text",
+            "expression": "IF([Missing Minutes] > 0, \"Gaps detected\", \"No gaps\")",
+            "lineageTag": "872e4e2d-e327-4b97-b4ec-69d269c780d9"
+          },
+          {
+            "name": "Indicator Gap Text",
+            "expression": "\"Missing metrics\"",
+            "lineageTag": "0af2dd39-a93b-4efa-9c71-0804da4af91b"
+          },
+          {
+            "name": "Latest Text",
+            "expression": "\"UTC time\"",
+            "lineageTag": "b5cf28d6-d704-4ff2-8f9d-3b9c76bd5388"
+          },
+          {
+            "name": "Expected Movement",
+            "expression": "VAR T = SELECTEDVALUE(Market[open_time]) RETURN IF(ISBLANK(T), BLANK(), CALCULATE(AVERAGE(Predictions[prediction_value]), Predictions[model_name] = \"xgboost_volatility_regressor\", FILTER(ALL(Predictions[open_time]), DATEDIFF(Predictions[open_time], T, MINUTE) = 15)))",
+            "formatString": "0.00%",
+            "lineageTag": "49d38aa6-9d35-4351-977d-f201f4feb447"
+          },
+          {
+            "name": "Actual Movement",
+            "expression": "AVERAGE(Market[realized_vol_15m])",
+            "formatString": "0.00%",
+            "lineageTag": "953884e3-d4a8-4455-a5b1-67777cc0ad67"
+          },
+          {
+            "name": "Alert Message",
+            "expression": "VAR R = SELECTEDVALUE(Anomalies[reason]) RETURN IF(R = \"isolation_forest_score_exceeded_threshold\", \"Unusual market behaviour\", R)",
+            "lineageTag": "9c4a34c0-3b27-4e97-b1b5-e5a9c653542e"
+          },
+          {
+            "name": "Direction Help",
+            "expression": "\"Next 15 minutes · low reliability\"",
+            "lineageTag": "0b1e3f9a-09cc-4174-bf66-6a925f42a99b"
+          },
+          {
+            "name": "Movement Help",
+            "expression": "\"Expected price swings, next 15 min\"",
+            "lineageTag": "c97a1404-73f4-46ec-8ccb-58667e62102c"
+          },
+          {
+            "name": "Regime Help",
+            "expression": "\"What the market looks like now\"",
+            "lineageTag": "b3c5af00-a03f-4d07-a379-b4f6b080d0d0"
+          },
+          {
+            "name": "Data Received",
+            "expression": "MIN(1, DIVIDE(COUNTROWS(Market), 1440))",
+            "formatString": "0%",
+            "lineageTag": "8bd68b00-4335-4d9c-9681-d2ee86540743"
+          },
+          {
+            "name": "Data Status",
+            "expression": "VAR D = [Minutes Since Candle] RETURN IF(ISBLANK(D), \"⚠ No data\", IF(D > 3, \"⚠ Data is delayed\", IF([Data Received] < 0.99, \"⚠ Data is incomplete\", \"✓ Data is up to date\")))",
+            "lineageTag": "ca0a8d5e-6bf9-4457-9a88-1c29c766bf81"
+          },
+          {
+            "name": "Status Help",
+            "expression": "IF([Data Status] = \"✓ Data is up to date\", \"You can rely on the figures shown\", \"Read the figures with caution\")",
+            "lineageTag": "a6fa01ab-d042-4b73-b1c7-cb19672ff3d4"
+          },
+          {
+            "name": "Received Help",
+            "expression": "\"Share of the last 24 hours\"",
+            "lineageTag": "891d432f-b624-4f9d-8c80-7cfd7db06ed4"
+          },
+          {
+            "name": "Price up",
+            "expression": "VAR A = COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"direction_xgboost_classifier\")) VAR N = COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"direction_xgboost_classifier\" && Predictions[prediction] = \"UP\")) RETURN IF(ISBLANK(A), \"No data\", FORMAT(DIVIDE(N + 0, A), \"0%\"))",
+            "lineageTag": "12bbd8fb-9f71-4c12-9177-536a5bf2cd07"
+          },
+          {
+            "name": "Price flat",
+            "expression": "VAR A = COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"direction_xgboost_classifier\")) VAR N = COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"direction_xgboost_classifier\" && Predictions[prediction] = \"SIDEWAYS\")) RETURN IF(ISBLANK(A), \"No data\", FORMAT(DIVIDE(N + 0, A), \"0%\"))",
+            "lineageTag": "bc3d1a57-43ad-4991-9215-b745a4878b50"
+          },
+          {
+            "name": "Price down",
+            "expression": "VAR A = COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"direction_xgboost_classifier\")) VAR N = COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"direction_xgboost_classifier\" && Predictions[prediction] = \"DOWN\")) RETURN IF(ISBLANK(A), \"No data\", FORMAT(DIVIDE(N + 0, A), \"0%\"))",
+            "lineageTag": "9082854f-e37a-4c52-aa90-5be8049364d4"
+          },
+          {
+            "name": "Rising calm",
+            "expression": "VAR A = COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"kmeans_market_regime\")) VAR N = COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"kmeans_market_regime\" && Predictions[prediction] = \"cluster_0\")) RETURN IF(ISBLANK(A), \"No data\", FORMAT(DIVIDE(N + 0, A), \"0%\"))",
+            "lineageTag": "8218dc60-4a06-4afc-a737-64f298d89d4a"
+          },
+          {
+            "name": "Falling agitated",
+            "expression": "VAR A = COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"kmeans_market_regime\")) VAR N = COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"kmeans_market_regime\" && Predictions[prediction] = \"cluster_1\")) RETURN IF(ISBLANK(A), \"No data\", FORMAT(DIVIDE(N + 0, A), \"0%\"))",
+            "lineageTag": "6dec6db0-5e59-4186-a6a4-0e79d5a241ad"
+          },
+          {
+            "name": "Rising agitated",
+            "expression": "VAR A = COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"kmeans_market_regime\")) VAR N = COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"kmeans_market_regime\" && Predictions[prediction] = \"cluster_2\")) RETURN IF(ISBLANK(A), \"No data\", FORMAT(DIVIDE(N + 0, A), \"0%\"))",
+            "lineageTag": "1ea5d2e8-c02f-4f49-a266-e3ca9e634703"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Market",
+            "mode": "directQuery",
+            "source": {
+              "expression": "let Source = PostgreSQL.Database(Server, Database), Data = Source{[Schema=\"public\",Item=\"bi_market\"]}[Data] in Data",
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Predictions",
+        "columns": [
+          {
+            "name": "symbol",
+            "dataType": "string",
+            "lineageTag": "94dbceaa-77fa-4e4b-aabc-c520adcb1ef6",
+            "sourceColumn": "symbol",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "open_time",
+            "dataType": "dateTime",
+            "lineageTag": "c4fbeeed-2940-49c4-ab4b-52f2b23e60de",
+            "sourceColumn": "open_time",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "model_name",
+            "dataType": "string",
+            "lineageTag": "d9f5888b-22b7-45c5-9ce5-94f8e7e9b803",
+            "sourceColumn": "model_name",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "model_version",
+            "dataType": "string",
+            "lineageTag": "fad5501a-eb15-4039-aaca-be3b310c34c8",
+            "sourceColumn": "model_version",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "prediction",
+            "dataType": "string",
+            "lineageTag": "02e348de-7dbe-4005-88c1-cfcb80aa54fa",
+            "sourceColumn": "prediction",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "prediction_value",
+            "dataType": "double",
+            "lineageTag": "affb7d80-d5db-4634-9e45-b736b47e4e56",
+            "sourceColumn": "prediction_value",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "confidence",
+            "dataType": "double",
+            "lineageTag": "8a979740-816a-4077-8a09-f72b3ad7cf1e",
+            "sourceColumn": "confidence",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "predicted_at",
+            "dataType": "dateTime",
+            "lineageTag": "a68a6026-92ec-4500-ae35-0102581fbda5",
+            "sourceColumn": "predicted_at",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "3e50e1ab-2229-4e22-b33d-0eca07367371",
+        "partitions": [
+          {
+            "name": "Predictions",
+            "mode": "directQuery",
+            "source": {
+              "expression": "let Source = PostgreSQL.Database(Server, Database), Data = Source{[Schema=\"public\",Item=\"bi_predictions\"]}[Data] in Data",
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Anomalies",
+        "columns": [
+          {
+            "name": "symbol",
+            "dataType": "string",
+            "lineageTag": "3402a052-224b-41a9-89fd-4ada3cd4e811",
+            "sourceColumn": "symbol",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "open_time",
+            "dataType": "dateTime",
+            "lineageTag": "94413891-0d66-4edc-9aea-d4289c0e0ce1",
+            "sourceColumn": "open_time",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "anomaly_score",
+            "dataType": "double",
+            "lineageTag": "29088e42-b924-48f6-8564-73a382c31e44",
+            "sourceColumn": "anomaly_score",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "reason",
+            "dataType": "string",
+            "lineageTag": "9ae70157-b7f3-44f3-b84c-ea52efca2ff4",
+            "sourceColumn": "reason",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "detected_at",
+            "dataType": "dateTime",
+            "lineageTag": "f98d473a-6b14-42ac-9e11-3c1187c6db59",
+            "sourceColumn": "detected_at",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "5d582bfe-2d57-4e6d-ba65-e26b7a1ecd80",
+        "partitions": [
+          {
+            "name": "Anomalies",
+            "mode": "directQuery",
+            "source": {
+              "expression": "let Source = PostgreSQL.Database(Server, Database), Data = Source{[Schema=\"public\",Item=\"bi_anomalies\"]}[Data] in Data",
+              "type": "m"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Symbols",
+        "columns": [
+          {
+            "name": "symbol",
+            "dataType": "string",
+            "lineageTag": "b50d9218-2c5b-476f-bf4e-e4df6c9180eb",
+            "sourceColumn": "symbol",
+            "summarizeBy": "none"
+          }
+        ],
+        "lineageTag": "d8e681df-93f5-4970-ac0f-09b7f06845f5",
+        "partitions": [
+          {
+            "name": "Symbols",
+            "mode": "directQuery",
+            "source": {
+              "expression": "let Source = PostgreSQL.Database(Server, Database), Data = Source{[Schema=\"public\",Item=\"bi_symbols\"]}[Data] in Data",
+              "type": "m"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

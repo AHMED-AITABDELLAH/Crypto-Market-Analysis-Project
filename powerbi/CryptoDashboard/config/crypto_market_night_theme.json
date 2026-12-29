@@ -1,0 +1,17 @@
+﻿{
+  "name": "Crypto Market Night",
+  "dataColors": ["#39D98A", "#FF5C7A", "#F6C945", "#43C6DB", "#B58CFF", "#FF9F43"],
+  "background": "#0B1530",
+  "foreground": "#EAF0FF",
+  "tableAccent": "#43C6DB",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "title": [{ "show": true, "fontColor": { "solid": { "color": "#EAF0FF" } }, "fontSize": 12 }],
+        "background": [{ "show": true, "color": { "solid": { "color": "#142449" } }, "transparency": 0 }],
+        "border": [{ "show": true, "color": { "solid": { "color": "#263B68" } }, "radius": 8 }]
+      }
+    },
+    "page": { "*": { "background": [{ "color": { "solid": { "color": "#0B1530" } }, "transparency": 0 }] } }
+  }
+}

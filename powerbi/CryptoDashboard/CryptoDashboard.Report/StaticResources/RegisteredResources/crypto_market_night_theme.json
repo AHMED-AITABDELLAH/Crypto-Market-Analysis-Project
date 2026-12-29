@@ -1,0 +1,193 @@
+{
+  "name": "Crypto Market Night",
+  "dataColors": [
+    "#39D98A",
+    "#FF5C7A",
+    "#F6C945",
+    "#43C6DB",
+    "#B58CFF",
+    "#FF9F43"
+  ],
+  "background": "#0B1530",
+  "foreground": "#EAF0FF",
+  "tableAccent": "#43C6DB",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "title": [
+          {
+            "show": true,
+            "fontColor": {
+              "solid": {
+                "color": "#EAF0FF"
+              }
+            },
+            "fontSize": 12
+          }
+        ],
+        "background": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#142449"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#263B68"
+              }
+            },
+            "radius": 8
+          }
+        ]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#0B1530"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "outspacePane": [
+          {
+            "backgroundColor": {
+              "solid": {
+                "color": "#0B1530"
+              }
+            },
+            "foregroundColor": {
+              "solid": {
+                "color": "#EAF0FF"
+              }
+            }
+          }
+        ],
+        "filterCard": [
+          {
+            "$id": "Applied",
+            "backgroundColor": {
+              "solid": {
+                "color": "#142449"
+              }
+            },
+            "foregroundColor": {
+              "solid": {
+                "color": "#EAF0FF"
+              }
+            }
+          },
+          {
+            "$id": "Available",
+            "backgroundColor": {
+              "solid": {
+                "color": "#142449"
+              }
+            },
+            "foregroundColor": {
+              "solid": {
+                "color": "#EAF0FF"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "card": {
+      "*": {
+        "labels": [
+          {
+            "color": {
+              "solid": {
+                "color": "#EAF0FF"
+              }
+            },
+            "fontSize": 24
+          }
+        ],
+        "categoryLabels": [
+          {
+            "show": false
+          }
+        ]
+      }
+    },
+    "multiRowCard": {
+      "*": {
+        "dataLabels": [
+          {
+            "color": {
+              "solid": {
+                "color": "#EAF0FF"
+              }
+            }
+          }
+        ],
+        "categoryLabels": [
+          {
+            "color": {
+              "solid": {
+                "color": "#B8C4E0"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "slicer": {
+      "*": {
+        "items": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#EAF0FF"
+              }
+            },
+            "background": {
+              "solid": {
+                "color": "#142449"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "textClasses": {
+    "callout": {
+      "color": "#EAF0FF",
+      "fontSize": 24,
+      "fontFace": "Segoe UI"
+    },
+    "title": {
+      "color": "#EAF0FF",
+      "fontSize": 12,
+      "fontFace": "Segoe UI"
+    },
+    "header": {
+      "color": "#EAF0FF",
+      "fontSize": 11,
+      "fontFace": "Segoe UI"
+    },
+    "label": {
+      "color": "#EAF0FF",
+      "fontSize": 10,
+      "fontFace": "Segoe UI"
+    }
+  },
+  "foregroundNeutralSecondary": "#B8C4E0",
+  "firstLevelElements": "#EAF0FF",
+  "secondLevelElements": "#B8C4E0"
+}
