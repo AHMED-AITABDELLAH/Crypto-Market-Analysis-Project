@@ -15,6 +15,13 @@
                 "Value": "true"
               }
             }
+          },
+          "duration": {
+            "expr": {
+              "Literal": {
+                "Value": "'PT30S'"
+              }
+            }
           }
         }
       }

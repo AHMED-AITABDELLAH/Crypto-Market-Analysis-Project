@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "overview_020",
   "position": {
-    "x": 160,
-    "y": 415,
+    "x": 159,
+    "y": 383,
     "z": 20000,
-    "height": 81,
-    "width": 800
+    "height": 114.86435739721593,
+    "width": 802.5587568792489
   },
   "visual": {
     "visualType": "columnChart",
