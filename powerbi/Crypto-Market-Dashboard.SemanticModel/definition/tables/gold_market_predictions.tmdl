@@ -1,0 +1,106 @@
+table gold_market_predictions
+	lineageTag: 95001804-5723-474b-b54b-493b1fd05b42
+
+	column symbol
+		dataType: string
+		lineageTag: dc58e560-ea0b-43e9-80cf-bfe7e4ab3f49
+		summarizeBy: none
+		sourceColumn: symbol
+
+		annotation SummarizationSetBy = Automatic
+
+	column interval
+		dataType: string
+		lineageTag: 55213492-6e04-41f2-9c9d-f91b512685ea
+		summarizeBy: none
+		sourceColumn: interval
+
+		annotation SummarizationSetBy = Automatic
+
+	column open_time
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn:ss
+		lineageTag: cb840d6d-c4d2-48d0-addc-40e0b9693010
+		summarizeBy: none
+		sourceColumn: open_time
+
+		annotation SummarizationSetBy = Automatic
+
+	column feature_set_version
+		dataType: string
+		lineageTag: 2f9e54a6-8ab0-4f1a-a27b-357ae3ab13a0
+		summarizeBy: none
+		sourceColumn: feature_set_version
+
+		annotation SummarizationSetBy = Automatic
+
+	column model_name
+		dataType: string
+		lineageTag: 765b4ec0-e748-4dcb-9365-83bc452df64a
+		summarizeBy: none
+		sourceColumn: model_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column model_version
+		dataType: string
+		lineageTag: dcf2b573-5bb7-42b0-9b0d-8304482aa85a
+		summarizeBy: none
+		sourceColumn: model_version
+
+		annotation SummarizationSetBy = Automatic
+
+	column prediction
+		dataType: string
+		lineageTag: fcfc597b-66ae-4b19-9de4-31b3c4967249
+		summarizeBy: none
+		sourceColumn: prediction
+
+		annotation SummarizationSetBy = Automatic
+
+	column prediction_value
+		dataType: double
+		formatString: 0.00%
+		lineageTag: d4271b21-2d90-4ac6-9dbe-b400cdb86604
+		summarizeBy: none
+		sourceColumn: prediction_value
+
+		annotation SummarizationSetBy = Automatic
+
+	column confidence
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 21a4e680-0cea-4ae0-96df-9a742fce7e59
+		summarizeBy: none
+		sourceColumn: confidence
+
+		annotation SummarizationSetBy = Automatic
+
+	column scoring_context
+		dataType: string
+		lineageTag: c131ce56-1e3a-44d5-9f91-044682197fa8
+		summarizeBy: none
+		sourceColumn: scoring_context
+
+		annotation SummarizationSetBy = Automatic
+
+	column predicted_at
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn:ss
+		lineageTag: da6d8834-9d3c-4a2a-be25-98fec1857f76
+		summarizeBy: none
+		sourceColumn: predicted_at
+
+		annotation SummarizationSetBy = Automatic
+
+
+	partition gold_market_predictions = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(PgHost, PgDatabase),
+				    Query = Value.NativeQuery(Source, "SELECT symbol, interval, open_time, feature_set_version, model_name, model_version, prediction, prediction_value, confidence, scoring_context, predicted_at FROM gold.market_predictions WHERE scoring_context = 'live' UNION ALL SELECT symbol, interval, open_time, feature_set_version, model_name, model_version, prediction, prediction_value, confidence, scoring_context, predicted_at FROM (SELECT * FROM gold.market_predictions WHERE scoring_context <> 'live' ORDER BY open_time DESC LIMIT 2000) h", null, [EnableFolding=false])
+				in
+				    Query
+
+	annotation PBI_ResultType = Table

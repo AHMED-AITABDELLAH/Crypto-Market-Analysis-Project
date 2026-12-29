@@ -1,0 +1,24 @@
+table dim_symbol
+	lineageTag: d4724988-f493-4575-9771-39223da3f1a3
+
+	column symbol
+		dataType: string
+		lineageTag: 0955f280-405e-4996-84bd-0ab936fb81db
+		summarizeBy: none
+		sourceColumn: [symbol]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_symbol = calculated
+		mode: import
+		source =
+				DISTINCT (
+				    UNION (
+				        SELECTCOLUMNS ( market_live_window, "symbol", market_live_window[symbol] ),
+				        SELECTCOLUMNS ( market_history_24h, "symbol", market_history_24h[symbol] ),
+				        SELECTCOLUMNS ( gold_market_predictions, "symbol", gold_market_predictions[symbol] ),
+				        SELECTCOLUMNS ( gold_market_anomalies, "symbol", gold_market_anomalies[symbol] )
+				    )
+				)
+
+	annotation PBI_ResultType = Table

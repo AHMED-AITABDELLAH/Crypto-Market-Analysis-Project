@@ -1,0 +1,272 @@
+table market_history_24h
+	lineageTag: 7ec1d069-ba4a-48fe-a1e9-7df2c32c730b
+
+	column symbol
+		dataType: string
+		lineageTag: 6b03bbe3-46d7-4ba8-b0c8-d514b992c8ac
+		summarizeBy: none
+		sourceColumn: symbol
+
+		annotation SummarizationSetBy = Automatic
+
+	column interval
+		dataType: string
+		lineageTag: 08122461-80a2-4176-814f-30864002d157
+		summarizeBy: none
+		sourceColumn: interval
+
+		annotation SummarizationSetBy = Automatic
+
+	column open_time
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn:ss
+		lineageTag: b8e5de09-4dc0-4008-80c5-d81757831e87
+		summarizeBy: none
+		sourceColumn: open_time
+
+		annotation SummarizationSetBy = Automatic
+
+	column open_price
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 13941dc0-c683-48bc-8863-637052576e05
+		summarizeBy: none
+		sourceColumn: open_price
+
+		annotation SummarizationSetBy = Automatic
+
+	column high_price
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 373ed273-833f-4133-bcfa-4e0d9a113267
+		summarizeBy: none
+		sourceColumn: high_price
+
+		annotation SummarizationSetBy = Automatic
+
+	column low_price
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: d6086521-8be1-439f-a42e-b32fcc92a3e5
+		summarizeBy: none
+		sourceColumn: low_price
+
+		annotation SummarizationSetBy = Automatic
+
+	column close_price
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 77c7c1d0-87e7-499a-85d3-f6b41c82c51a
+		summarizeBy: none
+		sourceColumn: close_price
+
+		annotation SummarizationSetBy = Automatic
+
+	column volume
+		dataType: double
+		formatString: #,##0.00
+		lineageTag: 444ea09a-12e0-4834-a591-56744af2ffce
+		summarizeBy: sum
+		sourceColumn: volume
+
+		annotation SummarizationSetBy = Automatic
+
+	column candle_dir
+		dataType: int64
+		formatString: 0
+		lineageTag: 62959937-a5aa-4af4-ab0b-6f6fa81ab160
+		summarizeBy: none
+		sourceColumn: candle_dir
+
+		annotation SummarizationSetBy = Automatic
+
+	column return_1m
+		dataType: double
+		formatString: +0.00%;-0.00%;0.00%
+		lineageTag: 9134cc41-4431-4da2-b802-dc8717b8183f
+		summarizeBy: none
+		sourceColumn: return_1m
+
+		annotation SummarizationSetBy = Automatic
+
+	column return_15m
+		dataType: double
+		formatString: +0.00%;-0.00%;0.00%
+		lineageTag: a76b3cb4-0ede-4f42-98f2-142001fa1fde
+		summarizeBy: none
+		sourceColumn: return_15m
+
+		annotation SummarizationSetBy = Automatic
+
+	column sma_20
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 08d6d8c1-c799-483c-90f7-c41f86d1b179
+		summarizeBy: none
+		sourceColumn: sma_20
+
+		annotation SummarizationSetBy = Automatic
+
+	column ema_9
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 6413573c-20f3-434f-a6a2-f2550d650138
+		summarizeBy: none
+		sourceColumn: ema_9
+
+		annotation SummarizationSetBy = Automatic
+
+	column ema_21
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 887b8c86-25fa-4329-99ea-5439156a3a9d
+		summarizeBy: none
+		sourceColumn: ema_21
+
+		annotation SummarizationSetBy = Automatic
+
+	column bollinger_upper
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 2fe36b3c-26c2-4607-9b69-98c11455e98c
+		summarizeBy: none
+		sourceColumn: bollinger_upper
+
+		annotation SummarizationSetBy = Automatic
+
+	column bollinger_lower
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: c4d8d9ba-dff4-4da1-b838-0a3427c25c8f
+		summarizeBy: none
+		sourceColumn: bollinger_lower
+
+		annotation SummarizationSetBy = Automatic
+
+	column bollinger_position
+		dataType: double
+		formatString: 0.00
+		lineageTag: f39824f2-ae5d-4eb2-a7ed-9d61bca514e4
+		summarizeBy: none
+		sourceColumn: bollinger_position
+
+		annotation SummarizationSetBy = Automatic
+
+	column rsi_14
+		dataType: double
+		formatString: 0.0
+		lineageTag: 1220c9af-8f8c-4928-9c56-a4c768e5fe61
+		summarizeBy: none
+		sourceColumn: rsi_14
+
+		annotation SummarizationSetBy = Automatic
+
+	column macd
+		dataType: double
+		formatString: +0.00;-0.00;0.00
+		lineageTag: 76219e7c-3ab4-4e00-acf1-4f11bed6f97d
+		summarizeBy: none
+		sourceColumn: macd
+
+		annotation SummarizationSetBy = Automatic
+
+	column macd_signal
+		dataType: double
+		formatString: +0.00;-0.00;0.00
+		lineageTag: cdd95200-12c2-4df9-9081-385fb449584a
+		summarizeBy: none
+		sourceColumn: macd_signal
+
+		annotation SummarizationSetBy = Automatic
+
+	column atr_14
+		dataType: double
+		formatString: 0.00
+		lineageTag: 5d87dbdb-b543-41c1-a90a-c05d568cab08
+		summarizeBy: none
+		sourceColumn: atr_14
+
+		annotation SummarizationSetBy = Automatic
+
+	column realized_vol_5m
+		dataType: double
+		formatString: 0.00%
+		lineageTag: 95924ec0-4dda-4861-9d6b-b9c4a554485f
+		summarizeBy: none
+		sourceColumn: realized_vol_5m
+
+		annotation SummarizationSetBy = Automatic
+
+	column realized_vol_15m
+		dataType: double
+		formatString: 0.00%
+		lineageTag: 99fda03a-2bff-452b-9727-8985639d1180
+		summarizeBy: none
+		sourceColumn: realized_vol_15m
+
+		annotation SummarizationSetBy = Automatic
+
+	column realized_vol_60m
+		dataType: double
+		formatString: 0.00%
+		lineageTag: 8811e7ae-97ae-4d98-b1a0-259ef121d219
+		summarizeBy: none
+		sourceColumn: realized_vol_60m
+
+		annotation SummarizationSetBy = Automatic
+
+	column volume_zscore
+		dataType: double
+		formatString: 0.00
+		lineageTag: fe3df369-4d2c-4381-bbbb-5be0172972c2
+		summarizeBy: none
+		sourceColumn: volume_zscore
+
+		annotation SummarizationSetBy = Automatic
+
+	column gap_before_min
+		dataType: double
+		formatString: 0.0
+		lineageTag: f6628cfc-6474-4aae-87ae-4a4c4a4098ef
+		summarizeBy: none
+		sourceColumn: gap_before_min
+
+		annotation SummarizationSetBy = Automatic
+
+	column feature_ready
+		dataType: boolean
+		lineageTag: bd41d3b1-ef3b-41c8-9003-688db2ef800e
+		summarizeBy: none
+		sourceColumn: feature_ready
+
+		annotation SummarizationSetBy = Automatic
+
+	column segment_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 76d3c119-63f7-4be0-8797-e8ea37ef436b
+		summarizeBy: none
+		sourceColumn: segment_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column generated_at
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn:ss
+		lineageTag: ab1abc41-7798-41f2-be6c-ef0e706bdc02
+		summarizeBy: none
+		sourceColumn: generated_at
+
+		annotation SummarizationSetBy = Automatic
+
+
+	partition market_history_24h = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(PgHost, PgDatabase),
+				    Query = Value.NativeQuery(Source, "SELECT symbol, interval, open_time, open_price::double precision AS open_price, high_price::double precision AS high_price, low_price::double precision AS low_price, close_price::double precision AS close_price, volume::double precision AS volume, candle_dir, return_1m, return_15m, sma_20, ema_9, ema_21, sma_20 * (1.0 + bollinger_width / 2.0) AS bollinger_upper, sma_20 * (1.0 - bollinger_width / 2.0) AS bollinger_lower, bollinger_position, rsi_14, macd, macd_signal, atr_14, realized_vol_5m, realized_vol_15m, realized_vol_60m, volume_zscore, gap_before_min, feature_ready, segment_id, generated_at FROM gold.market_features WHERE open_time >= (SELECT max(open_time) - interval '24 hours' FROM gold.market_features) ORDER BY open_time ASC", null, [EnableFolding=false])
+				in
+				    Query
+
+	annotation PBI_ResultType = Table

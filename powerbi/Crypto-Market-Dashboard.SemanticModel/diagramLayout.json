@@ -1,0 +1,126 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 852.36192891785538,
+            "y": 300.18032418096243
+          },
+          "nodeIndex": "_Measures",
+          "nodeLineageTag": "863f40c5-9d9f-4166-94c7-64a6b9e42e0f",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1136.3619289178555,
+            "y": 302.18032418096243
+          },
+          "nodeIndex": "bronze_historical_ingestion_batches",
+          "nodeLineageTag": "0ed2b46d-a38d-4d2d-a8f1-e179ba237858",
+          "size": {
+            "height": 296,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1420.3619289178555,
+            "y": 302.18032418096243
+          },
+          "nodeIndex": "bronze_raw_market_events",
+          "nodeLineageTag": "9828ba58-21df-4a37-977d-cab008184e38",
+          "size": {
+            "height": 296,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 334.18204729728268,
+            "y": 300.1864704124514
+          },
+          "nodeIndex": "dim_symbol",
+          "nodeLineageTag": "1d8e8988-2b00-4674-a2c1-1e3a255bb65a",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 554.3140205701776,
+            "y": -50
+          },
+          "nodeIndex": "gold_market_anomalies",
+          "nodeLineageTag": "43363aa8-3d3b-4d46-b116-f9a8943fc930",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 43.59794240688484
+          },
+          "nodeIndex": "gold_market_features",
+          "nodeLineageTag": "008a623b-b192-4ba4-949a-52aa938e2766",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 618.36192891785549,
+            "y": 448.87694609170148
+          },
+          "nodeIndex": "gold_market_predictions",
+          "nodeLineageTag": "ae0ef321-1636-473d-a4b2-774b15cd784d",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 125.08672397995349,
+            "y": 550.36064836192486
+          },
+          "nodeIndex": "silver_candles",
+          "nodeLineageTag": "8f196dae-3f80-48d2-966f-91e1ef9d96d4",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

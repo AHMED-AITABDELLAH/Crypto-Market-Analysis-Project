@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Crypto-Market-Dashboard"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "9af359f9-6b1c-4d60-aff2-bc12f0fd72ae"
+  }
+}

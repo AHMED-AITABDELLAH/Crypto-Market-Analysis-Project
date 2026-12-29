@@ -1,0 +1,23 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table dim_symbol
+ref table market_live_window
+ref table market_history_24h
+ref table gold_market_predictions
+ref table gold_market_anomalies
+ref table bronze_raw_market_events
+ref table bronze_historical_ingestion_batches
+ref table _Measures
+
+ref cultureInfo en-US

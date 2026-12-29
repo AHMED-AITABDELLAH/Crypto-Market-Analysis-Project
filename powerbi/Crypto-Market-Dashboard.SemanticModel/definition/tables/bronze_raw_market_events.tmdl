@@ -1,0 +1,92 @@
+table bronze_raw_market_events
+	lineageTag: 67e5bcc4-5c52-4cf1-aeb3-23e9545ab474
+
+	column id
+		dataType: int64
+		formatString: 0
+		lineageTag: 7f645894-6f92-4ccb-a3bb-b5bb13e6dab5
+		summarizeBy: none
+		sourceColumn: id
+
+		annotation SummarizationSetBy = Automatic
+
+	column event_type
+		dataType: string
+		lineageTag: ed7f1da3-825f-47e7-87d4-0b01c36cc98c
+		summarizeBy: none
+		sourceColumn: event_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column symbol
+		dataType: string
+		lineageTag: 15f0bb57-4dce-4f24-81d8-4ec15116082c
+		summarizeBy: none
+		sourceColumn: symbol
+
+		annotation SummarizationSetBy = Automatic
+
+	column source
+		dataType: string
+		lineageTag: f5dc6573-243f-4568-a53c-e9baa9d7b669
+		summarizeBy: none
+		sourceColumn: source
+
+		annotation SummarizationSetBy = Automatic
+
+	column event_time
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn:ss
+		lineageTag: 7dece09d-f122-43fa-bb8a-6a6099f7569c
+		summarizeBy: none
+		sourceColumn: event_time
+
+		annotation SummarizationSetBy = Automatic
+
+	column ingestion_time
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn:ss
+		lineageTag: 878c9225-43a2-4190-bd1a-0c1fe17b9038
+		summarizeBy: none
+		sourceColumn: ingestion_time
+
+		annotation SummarizationSetBy = Automatic
+
+	column kafka_topic
+		dataType: string
+		lineageTag: bb762c6c-e654-4222-9130-e0a9c2f25dc5
+		summarizeBy: none
+		sourceColumn: kafka_topic
+
+		annotation SummarizationSetBy = Automatic
+
+	column kafka_partition
+		dataType: int64
+		formatString: 0
+		lineageTag: 42cbe7fa-6b8c-4516-9c27-7604c2b4020d
+		summarizeBy: none
+		sourceColumn: kafka_partition
+
+		annotation SummarizationSetBy = Automatic
+
+	column kafka_offset
+		dataType: int64
+		formatString: 0
+		lineageTag: 0c4abdab-7765-4665-b136-8755f0a2cf4f
+		summarizeBy: none
+		sourceColumn: kafka_offset
+
+		annotation SummarizationSetBy = Automatic
+
+
+	partition bronze_raw_market_events = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(PgHost, PgDatabase),
+				    Table = Source{[Schema="bronze",Item="raw_market_events"]}[Data],
+				    Selected = Table.SelectColumns(Table, {"id", "event_type", "symbol", "source", "event_time", "ingestion_time", "kafka_topic", "kafka_partition", "kafka_offset"})
+				in
+				    Selected
+
+	annotation PBI_ResultType = Table

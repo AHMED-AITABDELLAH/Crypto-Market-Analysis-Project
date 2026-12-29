@@ -37,3 +37,7 @@ Thumbs.db
 
 # Local Qoder CLI configuration
 .qoder/
+
+# Power BI local cache and user settings
+**/.pbi/localSettings.json
+**/.pbi/cache.abf

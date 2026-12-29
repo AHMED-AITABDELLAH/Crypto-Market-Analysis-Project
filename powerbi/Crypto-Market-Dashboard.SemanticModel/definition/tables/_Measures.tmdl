@@ -1,0 +1,193 @@
+table _Measures
+	lineageTag: 9394f9fe-ef3d-47fb-b55b-ca7531094916
+
+	measure 'Latest Close Price' =
+			VAR MaxT = MAX ( market_live_window[open_time] )
+			RETURN CALCULATE ( MAX ( market_live_window[close_price] ), market_live_window[open_time] = MaxT )
+		formatString: $#,##0.00
+		lineageTag: cc38f8df-7da4-4b58-92b9-59ab2c8e7aeb
+
+	measure 'Latest Candle Time' =
+			MAX ( market_live_window[open_time] )
+		formatString: yyyy-mm-dd hh:nn UTC
+		lineageTag: a53be426-3b57-41f7-aca4-7f1d27f2e315
+
+	measure 'Latest Return 1m' =
+			VAR MaxT = MAX ( market_live_window[open_time] )
+			RETURN CALCULATE ( MAX ( market_live_window[return_1m] ), market_live_window[open_time] = MaxT )
+		formatString: +0.00%;-0.00%;0.00%
+		lineageTag: 2dc30e99-2e77-475b-9562-9c8ab40af03c
+
+	measure '24h Open Price' =
+			VAR MinT = MIN ( market_history_24h[open_time] )
+			RETURN CALCULATE ( MAX ( market_history_24h[open_price] ), market_history_24h[open_time] = MinT )
+		formatString: $#,##0.00
+		lineageTag: 51024b33-f1d0-443e-9bff-2202f257a2c7
+
+	measure '24h Change %' =
+			DIVIDE ( [Latest Close Price] - [24h Open Price], [24h Open Price] )
+		formatString: +0.00%;-0.00%;0.00%
+		lineageTag: 74b67390-8de1-4226-a0ae-76bd184e5284
+
+	measure '24h High' = MAX ( market_history_24h[high_price] )
+		formatString: $#,##0.00
+		lineageTag: 22d63756-0a1e-4ec0-af91-dfa77f6d70e2
+
+	measure '24h Low' = MIN ( market_history_24h[low_price] )
+		formatString: $#,##0.00
+		lineageTag: 228f2311-8d33-410b-bfac-10b13a811589
+
+	measure '24h Volume' = SUM ( market_history_24h[volume] )
+		formatString: #,##0.0
+		lineageTag: db8bc013-c552-48a2-9bd1-7b7d4ed3516d
+
+	measure 'Latest RSI 14' =
+			VAR MaxT = MAX ( market_live_window[open_time] )
+			RETURN CALCULATE ( MAX ( market_live_window[rsi_14] ), market_live_window[open_time] = MaxT )
+		formatString: 0.0
+		lineageTag: a0d871ae-d4eb-4c34-8faa-0dfe04fc4bb4
+
+	measure 'Latest MACD' =
+			VAR MaxT = MAX ( market_live_window[open_time] )
+			RETURN CALCULATE ( MAX ( market_live_window[macd] ), market_live_window[open_time] = MaxT )
+		formatString: +0.00;-0.00;0.00
+		lineageTag: c3df99ab-2811-4421-b272-cc0b8eaf493e
+
+	measure 'Latest MACD Signal' =
+			VAR MaxT = MAX ( market_live_window[open_time] )
+			RETURN CALCULATE ( MAX ( market_live_window[macd_signal] ), market_live_window[open_time] = MaxT )
+		formatString: +0.00;-0.00;0.00
+		lineageTag: 3a3fa389-4e1d-47d4-bc6d-97aa90e75139
+
+	measure 'Latest ATR 14' =
+			VAR MaxT = MAX ( market_live_window[open_time] )
+			RETURN CALCULATE ( MAX ( market_live_window[atr_14] ), market_live_window[open_time] = MaxT )
+		formatString: 0.00
+		lineageTag: bdbdbc98-55e5-40df-97a7-e59b998497e1
+
+	measure 'Latest Bollinger Position' =
+			VAR MaxT = MAX ( market_live_window[open_time] )
+			RETURN CALCULATE ( MAX ( market_live_window[bollinger_position] ), market_live_window[open_time] = MaxT )
+		formatString: 0.00
+		lineageTag: 0d179779-d3f2-4ccd-9891-a03c1906aa3e
+
+	measure 'Latest Volume Z-Score' =
+			VAR MaxT = MAX ( market_live_window[open_time] )
+			RETURN CALCULATE ( MAX ( market_live_window[volume_zscore] ), market_live_window[open_time] = MaxT )
+		formatString: +0.00;-0.00;0.00
+		lineageTag: a5a07154-ae73-41f5-96e2-84a6bcec1505
+
+	measure 'Latest Direction Prediction' =
+			VAR Live = FILTER ( gold_market_predictions, gold_market_predictions[scoring_context] = "live" && CONTAINSSTRING ( LOWER ( gold_market_predictions[model_name] ), "direction" ) )
+			VAR MaxT = MAXX ( Live, gold_market_predictions[open_time] )
+			RETURN COALESCE ( MAXX ( FILTER ( Live, gold_market_predictions[open_time] = MaxT ), UPPER ( gold_market_predictions[prediction] ) ), "NO SIGNAL" )
+		lineageTag: 0e5001e3-0d57-4ad5-ae9e-5eee401bd769
+
+	measure 'Latest Direction Confidence' =
+			VAR Live = FILTER ( gold_market_predictions, gold_market_predictions[scoring_context] = "live" && CONTAINSSTRING ( LOWER ( gold_market_predictions[model_name] ), "direction" ) )
+			VAR MaxT = MAXX ( Live, gold_market_predictions[open_time] )
+			RETURN MAXX ( FILTER ( Live, gold_market_predictions[open_time] = MaxT ), gold_market_predictions[confidence] )
+		formatString: 0.0%
+		lineageTag: 1609cf5f-c53a-4405-b976-bad6ed938ea2
+
+	measure 'Latest Volatility Forecast' =
+			VAR Live = FILTER ( gold_market_predictions, gold_market_predictions[scoring_context] = "live" && CONTAINSSTRING ( LOWER ( gold_market_predictions[model_name] ), "volatility" ) )
+			VAR MaxT = MAXX ( Live, gold_market_predictions[open_time] )
+			RETURN MAXX ( FILTER ( Live, gold_market_predictions[open_time] = MaxT ), gold_market_predictions[prediction_value] )
+		formatString: 0.00%
+		lineageTag: 27d6eb84-0309-4f59-892e-8c98128df0e5
+
+	measure 'Latest Market Regime' =
+			VAR Live = FILTER ( gold_market_predictions, gold_market_predictions[scoring_context] = "live" && CONTAINSSTRING ( LOWER ( gold_market_predictions[model_name] ), "regime" ) )
+			VAR MaxT = MAXX ( Live, gold_market_predictions[open_time] )
+			RETURN COALESCE ( MAXX ( FILTER ( Live, gold_market_predictions[open_time] = MaxT ), gold_market_predictions[prediction] ), "Unclassified" )
+		lineageTag: 3efae675-618c-46e8-b4d4-19ca6b422d97
+
+	measure 'Total Predictions' = COUNTROWS ( gold_market_predictions )
+		formatString: #,##0
+		lineageTag: 705b34bb-7913-4e0d-b985-9626f2297b2c
+
+	measure 'Live Predictions' = CALCULATE ( COUNTROWS ( gold_market_predictions ), gold_market_predictions[scoring_context] = "live" )
+		formatString: #,##0
+		lineageTag: 897971da-f14a-4707-bf09-de5f00f428b0
+
+	measure 'Avg Prediction Confidence' = AVERAGE ( gold_market_predictions[confidence] )
+		formatString: 0.0%
+		lineageTag: e915bbf2-0846-47bf-ad49-c34b182178a8
+
+	measure 'Latest Anomaly Score' =
+			VAR Live = FILTER ( gold_market_anomalies, gold_market_anomalies[scoring_context] = "live" )
+			VAR MaxT = MAXX ( Live, gold_market_anomalies[open_time] )
+			RETURN MAXX ( FILTER ( Live, gold_market_anomalies[open_time] = MaxT ), gold_market_anomalies[anomaly_score] )
+		formatString: 0.000
+		lineageTag: ca01f3fd-a771-4cdd-aec8-acef52d879cd
+
+	measure 'Latest Anomaly Reason' =
+			VAR Live = FILTER ( gold_market_anomalies, gold_market_anomalies[scoring_context] = "live" )
+			VAR MaxT = MAXX ( Live, gold_market_anomalies[open_time] )
+			RETURN COALESCE ( MAXX ( FILTER ( Live, gold_market_anomalies[open_time] = MaxT ), gold_market_anomalies[reason] ), "No live anomaly detected" )
+		lineageTag: 2e38f889-53a9-4f4c-8cc3-4496098537eb
+
+	measure 'Market Status' = IF ( ISBLANK ( [Latest Anomaly Score] ), "NORMAL", "ALERT" )
+		lineageTag: e63a8aa8-dae9-47a5-bd42-872619290d9b
+
+	measure 'Total Anomalies' = COUNTROWS ( gold_market_anomalies )
+		formatString: #,##0
+		lineageTag: 53b37157-a5e6-4204-acdd-4ec6d90c9bba
+
+	measure 'Live Anomalies' = CALCULATE ( COUNTROWS ( gold_market_anomalies ), gold_market_anomalies[scoring_context] = "live" )
+		formatString: #,##0
+		lineageTag: ff23896a-6a18-482b-9371-579412600aff
+
+	measure 'Max Anomaly Score' = MAX ( gold_market_anomalies[anomaly_score] )
+		formatString: 0.000
+		lineageTag: 0667960d-7ead-4964-a0d0-c4ca9f51be52
+
+	measure 'Avg Anomaly Score' = AVERAGE ( gold_market_anomalies[anomaly_score] )
+		formatString: 0.000
+		lineageTag: 419481d2-c9f7-401e-ac2f-834e14206983
+
+	measure 'Feature Ready %' =
+			DIVIDE (
+			    CALCULATE ( COUNTROWS ( market_history_24h ), market_history_24h[feature_ready] = TRUE () ),
+			    COUNTROWS ( market_history_24h )
+			)
+		formatString: 0.0%
+		lineageTag: 6b5938f9-2065-4c6b-9017-f389bd21d803
+
+	measure 'Gap Count (24h)' =
+			CALCULATE ( COUNTROWS ( market_history_24h ), NOT ISBLANK ( market_history_24h[gap_before_min] ) )
+		formatString: #,##0
+		lineageTag: a1bb85c3-7c26-4005-a9db-485ef6269b6e
+
+	measure 'Avg Ingestion Lag (sec)' =
+			AVERAGEX (
+			    FILTER ( bronze_raw_market_events, NOT ISBLANK ( bronze_raw_market_events[event_time] ) ),
+			    DATEDIFF ( bronze_raw_market_events[event_time], bronze_raw_market_events[ingestion_time], SECOND )
+			)
+		formatString: 0.0"s"
+		lineageTag: c7c4fe69-ae64-4a23-a1f1-2f725bb6e6c4
+
+	measure 'Avg Scoring Latency (sec)' =
+			AVERAGEX (
+			    FILTER ( gold_market_predictions, gold_market_predictions[scoring_context] = "live" ),
+			    DATEDIFF ( gold_market_predictions[open_time], gold_market_predictions[predicted_at], SECOND )
+			)
+		formatString: 0.0"s"
+		lineageTag: 54fe61dd-7ed4-476d-b66e-d94a74524cb0
+
+	column Value
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 609bcde3-8329-4ce5-a584-11688e9279c8
+		summarizeBy: sum
+		sourceColumn: [Value]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW("Value", 1)
+
+	annotation PBI_ResultType = Table

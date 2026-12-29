@@ -1,0 +1,92 @@
+table bronze_historical_ingestion_batches
+	lineageTag: 17de88b5-c722-47d8-bd6a-00038adba7ce
+
+	column batch_id
+		dataType: string
+		lineageTag: 7b320286-d90b-4cd8-8ce9-f3937d743784
+		summarizeBy: none
+		sourceColumn: batch_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column execution_mode
+		dataType: string
+		lineageTag: 0e0ced79-2112-40cd-8fc3-c64da2256457
+		summarizeBy: none
+		sourceColumn: execution_mode
+
+		annotation SummarizationSetBy = Automatic
+
+	column coverage_start
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn:ss
+		lineageTag: 2e31e408-682e-4144-9b93-613afbad9557
+		summarizeBy: none
+		sourceColumn: coverage_start
+
+		annotation SummarizationSetBy = Automatic
+
+	column target_end
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn:ss
+		lineageTag: 0603e99c-9969-4a22-b9b2-cdbcafa12d47
+		summarizeBy: none
+		sourceColumn: target_end
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: 008ec483-9caf-4ce2-a995-8989535e81d6
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column created_at
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn:ss
+		lineageTag: bc07cd1a-c83a-40cc-a0ab-4a8a5c5073c0
+		summarizeBy: none
+		sourceColumn: created_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column completed_at
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn:ss
+		lineageTag: 977f3d21-ea27-4c1f-b797-dc6ebbf73dc1
+		summarizeBy: none
+		sourceColumn: completed_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column silver_candle_count
+		dataType: int64
+		formatString: #,##0
+		lineageTag: c4315a30-9a89-4954-b705-0cc4033b4ab6
+		summarizeBy: sum
+		sourceColumn: silver_candle_count
+
+		annotation SummarizationSetBy = Automatic
+
+	column invalid_candle_count
+		dataType: int64
+		formatString: #,##0
+		lineageTag: f5fef3a6-c42f-4183-84d3-367b20558c09
+		summarizeBy: sum
+		sourceColumn: invalid_candle_count
+
+		annotation SummarizationSetBy = Automatic
+
+
+	partition bronze_historical_ingestion_batches = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(PgHost, PgDatabase),
+				    Table = Source{[Schema="bronze",Item="historical_ingestion_batches"]}[Data]
+				in
+				    Table
+
+	annotation PBI_ResultType = Table

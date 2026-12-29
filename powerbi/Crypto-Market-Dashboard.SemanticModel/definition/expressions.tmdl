@@ -1,0 +1,9 @@
+expression PgHost = "localhost:5432" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 5ac61799-db65-455f-b0b2-8237e7806eed
+
+	annotation PBI_ResultType = Text
+
+expression PgDatabase = "crypto_market" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: a88cde3c-d665-4206-823b-fc86c1bd9435
+
+	annotation PBI_ResultType = Text

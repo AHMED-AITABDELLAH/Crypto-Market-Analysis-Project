@@ -1,0 +1,105 @@
+table gold_market_anomalies
+	lineageTag: 66a01852-b2a0-42cd-bf55-0b76c3964baf
+
+	column symbol
+		dataType: string
+		lineageTag: 8ace4335-7557-4dc8-b925-6e03753ca283
+		summarizeBy: none
+		sourceColumn: symbol
+
+		annotation SummarizationSetBy = Automatic
+
+	column interval
+		dataType: string
+		lineageTag: ee9c742d-dc6c-4923-b4fc-d7ee2f4df32e
+		summarizeBy: none
+		sourceColumn: interval
+
+		annotation SummarizationSetBy = Automatic
+
+	column open_time
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn:ss
+		lineageTag: e710e72f-1a1a-4f2b-803b-13197a9b3c6a
+		summarizeBy: none
+		sourceColumn: open_time
+
+		annotation SummarizationSetBy = Automatic
+
+	column feature_set_version
+		dataType: string
+		lineageTag: 1220ecaf-1817-4e78-8ceb-903c5221736a
+		summarizeBy: none
+		sourceColumn: feature_set_version
+
+		annotation SummarizationSetBy = Automatic
+
+	column model_name
+		dataType: string
+		lineageTag: 9dd73f7d-ac07-42aa-86e2-9f07afbc38f8
+		summarizeBy: none
+		sourceColumn: model_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column model_version
+		dataType: string
+		lineageTag: c3b299c0-d45d-440f-8985-4422b270e2e6
+		summarizeBy: none
+		sourceColumn: model_version
+
+		annotation SummarizationSetBy = Automatic
+
+	column anomaly_score
+		dataType: double
+		formatString: 0.000
+		lineageTag: b0afb477-a847-4420-ae47-7cdf00ebea31
+		summarizeBy: none
+		sourceColumn: anomaly_score
+
+		annotation SummarizationSetBy = Automatic
+
+	column reason
+		dataType: string
+		lineageTag: a4df126c-6bfd-48be-bfbb-573af28530fc
+		summarizeBy: none
+		sourceColumn: reason
+
+		annotation SummarizationSetBy = Automatic
+
+	column scoring_context
+		dataType: string
+		lineageTag: 38891313-ba54-4d76-b0d2-160174d7c126
+		summarizeBy: none
+		sourceColumn: scoring_context
+
+		annotation SummarizationSetBy = Automatic
+
+	column mlflow_run_id
+		dataType: string
+		lineageTag: e8820f4f-b630-40ec-ae7d-82a064d73411
+		summarizeBy: none
+		sourceColumn: mlflow_run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column detected_at
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn:ss
+		lineageTag: f491a854-3bef-4216-93ad-9f07bac3c780
+		summarizeBy: none
+		sourceColumn: detected_at
+
+		annotation SummarizationSetBy = Automatic
+
+
+	partition gold_market_anomalies = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(PgHost, PgDatabase),
+				    Query = Value.NativeQuery(Source, "SELECT symbol, interval, open_time, feature_set_version, model_name, model_version, anomaly_score, reason, scoring_context, mlflow_run_id, detected_at FROM gold.market_anomalies WHERE scoring_context = 'live' UNION ALL SELECT symbol, interval, open_time, feature_set_version, model_name, model_version, anomaly_score, reason, scoring_context, mlflow_run_id, detected_at FROM (SELECT * FROM gold.market_anomalies WHERE scoring_context <> 'live' ORDER BY open_time DESC LIMIT 2000) h", null, [EnableFolding=false])
+				in
+				    Query
+
+	annotation PBI_ResultType = Table

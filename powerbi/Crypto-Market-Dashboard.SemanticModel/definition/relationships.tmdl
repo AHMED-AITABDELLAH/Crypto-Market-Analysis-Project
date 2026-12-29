@@ -1,0 +1,15 @@
+relationship b18b5e9d-78a8-400a-a531-4b6e62bed187
+	fromColumn: market_live_window.symbol
+	toColumn: dim_symbol.symbol
+
+relationship 1149cd03-e47d-458d-97ed-ee91ba1e5ace
+	fromColumn: market_history_24h.symbol
+	toColumn: dim_symbol.symbol
+
+relationship 854ecf16-be01-4e8b-8a96-cb2c50d9cd5f
+	fromColumn: gold_market_predictions.symbol
+	toColumn: dim_symbol.symbol
+
+relationship febfc17d-0454-4a82-b155-885f702b6693
+	fromColumn: gold_market_anomalies.symbol
+	toColumn: dim_symbol.symbol
