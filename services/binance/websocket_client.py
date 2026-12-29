@@ -1,6 +1,7 @@
 """Forward Binance BTCUSDT one-minute kline updates to Kafka unchanged."""
 
 import asyncio
+import json
 import logging
 import os
 
@@ -66,6 +67,21 @@ async def publish_message(message):
     producer.poll(0)
 
 
+def _is_closed_kline(message) -> bool:
+    """Return True only when the Binance message is a final (x=true) kline."""
+    try:
+        event = json.loads(message)
+    except (TypeError, json.JSONDecodeError):
+        return False
+    kline = event.get("k") if isinstance(event, dict) else None
+    return (
+        isinstance(event, dict)
+        and event.get("e") == "kline"
+        and isinstance(kline, dict)
+        and kline.get("x") is True
+    )
+
+
 async def main():
     """Connect to Binance, reconnect after interruptions, and publish updates."""
     retry_delay = 1
@@ -88,7 +104,9 @@ async def main():
                     retry_delay = 1
 
                     async for message in websocket:
-                        await publish_message(message)
+                        # Skip intra-minute updates so Kafka only stores closed candles.
+                        if _is_closed_kline(message):
+                            await publish_message(message)
 
                     # Treat a clean server-side close like any other interruption.
                     raise ConnectionError("Binance WebSocket closed the connection.")

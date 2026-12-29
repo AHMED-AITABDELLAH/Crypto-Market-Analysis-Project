@@ -11,6 +11,11 @@ x-airflow-common: &airflow-common
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"
     AIRFLOW__CORE__PARALLELISM: "4"
     AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "4"
+    # Prevent BLAS/OpenMP thread thrashing when the 4 ML tasks run in parallel.
+    OMP_NUM_THREADS: "1"
+    OPENBLAS_NUM_THREADS: "1"
+    MKL_NUM_THREADS: "1"
+    NUMEXPR_NUM_THREADS: "1"
     AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:-pb2CDdYiRv2jPMnHA3WDUo5NDY7kHA3UjjSHS3ojH0I=}
     AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: "postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?options=-csearch_path%3Dairflow_metadata"
@@ -23,6 +28,7 @@ x-airflow-common: &airflow-common
     DATABASE_URL: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}"
     SQL_DIRECTORY: /opt/airflow/database
     MLFLOW_TRACKING_URI: http://mlflow:5000
+    PREDICTION_API_URL: http://prediction-api:8000
     KAFKA_TOPIC_PREDICTIONS: market.processed.predictions
     # Historical tasks read current Kline values from the mounted project .env.
     PROJECT_ENV_FILE: /opt/airflow/project.env
@@ -77,6 +83,7 @@ services:
       interval: 5s
       timeout: 10s
       retries: 12
+    restart: unless-stopped
 
   postgres:
     image: postgres:17
@@ -98,6 +105,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+    restart: unless-stopped
 
   # Local experiment tracking with persistent SQLite metadata and artifacts.
   mlflow:
@@ -132,6 +140,34 @@ services:
       timeout: 5s
       retries: 12
       start_period: 20s
+    restart: unless-stopped
+
+  prediction-api:
+    build:
+      context: ./services/predictions
+      dockerfile: Dockerfile
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      PYTHONPATH: /app
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      NUMEXPR_NUM_THREADS: "1"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./services:/app/services:ro
+      - ./ml:/app/ml:ro
+      - ./database:/app/database:ro
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
     restart: unless-stopped
 
   binance-websocket:

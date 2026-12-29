@@ -70,7 +70,8 @@ def select_live_feature_rows(raw_event_ids: list[int], feature_generation_result
                 {
                     "symbols": symbols,
                     "feature_set_version": FEATURE_SET_VERSION,
-                    "start_time": min(times) - timedelta(minutes=120),
+                    # Give the 120-candle rolling regime window buffer for gaps/restarts.
+                    "start_time": min(times) - timedelta(minutes=360),
                     "end_time": max(times),
                 },
             )
@@ -163,16 +164,42 @@ def _load_local_fallback_model(target: str):
     return None
 
 
+def _mlflow_alias_exists(tracking_uri: str, model_name: str, alias: str) -> str | None:
+    """Fast REST check for an MLflow alias without paying the heavy mlflow import."""
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+
+    query = urllib.parse.urlencode({"name": model_name, "alias": alias})
+    url = f"{tracking_uri.rstrip('/')}/api/2.0/mlflow/registered-models/alias?{query}"
+    try:
+        with urllib.request.urlopen(url, timeout=2) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        version = payload.get("model_version", {}).get("version")
+        return str(version) if version is not None else None
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError):
+        return None
+
+
 def _load_mlflow_model(target: str):
     tracking_uri = os.getenv("MLFLOW_TRACKING_URI")
     if not tracking_uri:
         return None, None
+    uri = _model_uri(target)
+    version = uri.rsplit("/", 1)[-1]
+    if "@" in version:
+        alias = version.split("@", 1)[1]
+        resolved = _mlflow_alias_exists(tracking_uri, MODEL_NAME_BY_TARGET[target], alias)
+        if not resolved:
+            logger.info("No loadable champion for %s at %s.", target, uri)
+            return None, None
+        version = resolved
+
     import importlib
 
     import mlflow
 
     mlflow.set_tracking_uri(tracking_uri)
-    uri = _model_uri(target)
     model = None
     for loader_name in ("sklearn", "xgboost"):
         try:
@@ -186,17 +213,85 @@ def _load_mlflow_model(target: str):
     if model is None:
         logger.info("No loadable champion for %s at %s.", target, uri)
         return None, None
-
-    version = uri.rsplit("/", 1)[-1]
-    if "@" in version:
-        try:
-            registered = mlflow.MlflowClient().get_model_version_by_alias(
-                MODEL_NAME_BY_TARGET[target], version.split("@", 1)[1]
-            )
-            version = str(registered.version)
-        except Exception as error:
-            logger.info("Could not resolve champion version for %s (%s).", target, type(error).__name__)
     return model, version
+
+
+def _call_prediction_api(target: str, selected: dict) -> dict | None:
+    """Delegate scoring to the warm FastAPI service when PREDICTION_API_URL is set."""
+    api_url = os.getenv("PREDICTION_API_URL", "").strip().rstrip("/")
+    if not api_url:
+        return None
+    import urllib.error
+    import urllib.request
+
+    data = json.dumps(selected, default=str).encode("utf-8")
+    request = urllib.request.Request(
+        f"{api_url}/predict/{target}",
+        data=data,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as error:
+        logger.warning(
+            "Prediction API unavailable for %s (%s: %s); falling back to in-process scoring.",
+            target,
+            type(error).__name__,
+            error,
+        )
+        return None
+
+
+_MODEL_CACHE: dict[str, dict] = {}
+
+
+def load_model_cached(target: str, force_refresh: bool = False) -> dict:
+    """Load and cache a target's model + metadata in memory for fast reuse."""
+    if not force_refresh and target in _MODEL_CACHE:
+        return _MODEL_CACHE[target]
+
+    model, version = _load_mlflow_model(target)
+    source = "mlflow"
+    if model is None:
+        model = _load_local_fallback_model(target)
+        source = "local_fallback"
+        if model is not None:
+            if target == "market_regime":
+                version = os.getenv(
+                    "MARKET_REGIME_STARTER_VERSION",
+                    INITIAL_ARTIFACT_DIR_BY_TARGET["market_regime"],
+                )
+            else:
+                version = INITIAL_ARTIFACT_DIR_BY_TARGET.get(target, "starter")
+        else:
+            version = None
+
+    entry = {"model": model, "version": version, "source": source, "cluster_names": {}}
+    if target == "market_regime" and model is not None:
+        if source == "local_fallback":
+            entry["cluster_names"] = _load_local_regime_cluster_names()
+        elif version and os.getenv("MLFLOW_TRACKING_URI"):
+            try:
+                import mlflow
+
+                registered = mlflow.MlflowClient().get_model_version(
+                    MODEL_NAME_BY_TARGET["market_regime"], str(version)
+                )
+                entry["cluster_names"] = {
+                    int(key): value
+                    for key, value in json.loads(registered.tags.get("cluster_names", "{}")).items()
+                }
+            except Exception as error:
+                logger.info("Regime cluster names unavailable (%s).", type(error).__name__)
+
+    _MODEL_CACHE[target] = entry
+    return entry
+
+
+def get_model_cache_status() -> dict[str, dict]:
+    return _MODEL_CACHE
 
 
 def _predict_raw(model, features):
@@ -212,10 +307,8 @@ def _predict_raw(model, features):
 def _score_supervised(rows: list[dict], target: str) -> list[dict]:
     if not rows:
         return []
-    model, version = _load_mlflow_model(target)
-    if model is None:
-        model = _load_local_fallback_model(target)
-        version = INITIAL_ARTIFACT_DIR_BY_TARGET.get(target, "starter") if model is not None else None
+    entry = load_model_cached(target)
+    model, version = entry["model"], entry["version"]
     if model is None:
         return []
 
@@ -269,22 +362,62 @@ def _score_supervised(rows: list[dict], target: str) -> list[dict]:
 
 
 def predict_price_direction(selected: dict) -> dict:
+    if not selected.get("rows"):
+        return {"status": "no_work", "events": []}
+    remote = _call_prediction_api("price_direction", selected)
+    if remote is not None:
+        return remote
     return {"status": "scored", "events": _score_supervised(selected.get("rows", []), "price_direction")}
 
 
 def predict_volatility(selected: dict) -> dict:
+    if not selected.get("rows"):
+        return {"status": "no_work", "events": []}
+    remote = _call_prediction_api("volatility", selected)
+    if remote is not None:
+        return remote
     return {"status": "scored", "events": _score_supervised(selected.get("rows", []), "volatility")}
+
+
+def _load_local_regime_cluster_names() -> dict[int, str]:
+    """Load cluster labels from the checked-in starter regime metadata."""
+    artifact_dir = INITIAL_ARTIFACT_DIR_BY_TARGET.get("market_regime")
+    if not artifact_dir:
+        return {}
+    metadata_path = (
+        _INITIAL_MODELS_ROOT
+        / artifact_dir
+        / "run-metadata"
+        / "metadata"
+        / "regime_model_metadata.json"
+    )
+    if not metadata_path.is_file():
+        return {}
+    try:
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        return {
+            int(key): str(value)
+            for key, value in metadata.get("cluster_names", {}).items()
+        }
+    except Exception as error:
+        logger.warning(
+            "Failed to load local regime cluster names from %s (%s: %s).",
+            metadata_path,
+            type(error).__name__,
+            error,
+        )
+        return {}
 
 
 def classify_market_regime(selected: dict) -> dict:
     """Score current rows with a champion model or initial artifact bundle."""
-    model_bundle, model_version = _load_mlflow_model("market_regime")
-    if model_bundle is None:
-        model_bundle = _load_local_fallback_model("market_regime")
-        model_version = os.getenv(
-            "MARKET_REGIME_STARTER_VERSION",
-            INITIAL_ARTIFACT_DIR_BY_TARGET["market_regime"],
-        )
+    if not selected.get("rows") or not selected.get("context_rows"):
+        return {"status": "context_unavailable", "events": []}
+    remote = _call_prediction_api("market_regime", selected)
+    if remote is not None:
+        return remote
+    entry = load_model_cached("market_regime")
+    model_bundle, model_version = entry["model"], entry["version"]
     if model_bundle is None:
         return {"status": "model_unavailable", "events": []}
 
@@ -311,20 +444,7 @@ def classify_market_regime(selected: dict) -> dict:
     is_bundle = isinstance(model_bundle, dict)
     scaler = model_bundle.get("scaler") if is_bundle else None
     estimator = model_bundle.get("model") if is_bundle else model_bundle
-    names = model_bundle.get("names", {}) if is_bundle else {}
-    if not names and model_version and os.getenv("MLFLOW_TRACKING_URI"):
-        try:
-            import mlflow
-
-            registered = mlflow.MlflowClient().get_model_version(
-                model_name, str(model_version)
-            )
-            names = {
-                int(key): value
-                for key, value in json.loads(registered.tags.get("cluster_names", "{}")).items()
-            }
-        except Exception as error:
-            logger.info("Regime cluster names unavailable (%s).", type(error).__name__)
+    names = (model_bundle.get("names", {}) if is_bundle else {}) or entry.get("cluster_names", {})
     events = []
     for _, feature_row in regime_features.iterrows():
         key = (
@@ -358,6 +478,9 @@ def score_live_anomalies(selected: dict) -> dict:
     context_rows = selected.get("context_rows", [])
     if not context_rows or not targets:
         return {"status": "no_work", "events": []}
+    remote = _call_prediction_api("anomaly", selected)
+    if remote is not None:
+        return remote
 
     import numpy as np
     import pandas as pd
@@ -367,10 +490,8 @@ def score_live_anomalies(selected: dict) -> dict:
 
     context = pd.DataFrame(context_rows)
     context["open_time"] = pd.to_datetime(context["open_time"], utc=True)
-    model, model_version = _load_mlflow_model("anomaly")
-    if model is None:
-        model = _load_local_fallback_model("anomaly")
-        model_version = INITIAL_ARTIFACT_DIR_BY_TARGET["anomaly"] if model is not None else None
+    entry = load_model_cached("anomaly")
+    model, model_version = entry["model"], entry["version"]
     if model is not None:
         matrix = context.loc[:, MODEL_FEATURES].apply(pd.to_numeric, errors="coerce")
         scores = -model.score_samples(matrix)
