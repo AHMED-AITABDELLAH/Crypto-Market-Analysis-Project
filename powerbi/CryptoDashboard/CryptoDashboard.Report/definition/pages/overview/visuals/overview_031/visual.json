@@ -2,8 +2,8 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "overview_031",
   "position": {
-    "x": 474,
-    "y": 538,
+    "x": 473.94613777933859,
+    "y": 549.6563834309901,
     "z": 31000,
     "height": 40,
     "width": 78
@@ -52,6 +52,20 @@
                   "Value": "13D"
                 }
               }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'''Arial Black'''"
+                }
+              }
             }
           }
         }
@@ -91,6 +105,17 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#10312C'"
+                    }
+                  }
                 }
               }
             }

@@ -489,18 +489,108 @@
           },
           {
             "name": "Rising calm",
-            "expression": "VAR A = COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"kmeans_market_regime\")) VAR N = COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"kmeans_market_regime\" && Predictions[prediction] = \"cluster_0\")) RETURN IF(ISBLANK(A), \"No data\", FORMAT(DIVIDE(N + 0, A), \"0%\"))",
+            "expression": [
+              "",
+              "VAR P = FILTER(Predictions, Predictions[model_name] = \"kmeans_market_regime\")",
+              "VAR T = COUNTROWS(P)",
+              "VAR N = COUNTROWS(FILTER(P, Predictions[prediction] IN {\"bull_lowvol\", \"cluster_0\"}))",
+              "RETURN IF(ISBLANK(T), \"No data\", FORMAT(DIVIDE(N + 0, T), \"0%\"))"
+            ],
             "lineageTag": "8218dc60-4a06-4afc-a737-64f298d89d4a"
           },
           {
             "name": "Falling agitated",
-            "expression": "VAR A = COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"kmeans_market_regime\")) VAR N = COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"kmeans_market_regime\" && Predictions[prediction] = \"cluster_1\")) RETURN IF(ISBLANK(A), \"No data\", FORMAT(DIVIDE(N + 0, A), \"0%\"))",
+            "expression": [
+              "",
+              "VAR P = FILTER(Predictions, Predictions[model_name] = \"kmeans_market_regime\")",
+              "VAR T = COUNTROWS(P)",
+              "VAR N = COUNTROWS(FILTER(P, Predictions[prediction] IN {\"bear_highvol\", \"cluster_1\"}))",
+              "RETURN IF(ISBLANK(T), \"No data\", FORMAT(DIVIDE(N + 0, T), \"0%\"))"
+            ],
             "lineageTag": "6dec6db0-5e59-4186-a6a4-0e79d5a241ad"
           },
           {
             "name": "Rising agitated",
-            "expression": "VAR A = COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"kmeans_market_regime\")) VAR N = COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"kmeans_market_regime\" && Predictions[prediction] = \"cluster_2\")) RETURN IF(ISBLANK(A), \"No data\", FORMAT(DIVIDE(N + 0, A), \"0%\"))",
+            "expression": [
+              "",
+              "VAR P = FILTER(Predictions, Predictions[model_name] = \"kmeans_market_regime\")",
+              "VAR T = COUNTROWS(P)",
+              "VAR N = COUNTROWS(FILTER(P, Predictions[prediction] IN {\"bull_highvol\", \"cluster_2\"}))",
+              "RETURN IF(ISBLANK(T), \"No data\", FORMAT(DIVIDE(N + 0, T), \"0%\"))"
+            ],
             "lineageTag": "1ea5d2e8-c02f-4f49-a266-e3ca9e634703"
+          },
+          {
+            "name": "High 24h",
+            "expression": "MAX(Market[high_price])",
+            "formatString": "$#,0.00",
+            "lineageTag": "40da17fe-7f11-4599-8bdf-c839cad3cd4a"
+          },
+          {
+            "name": "Low 24h",
+            "expression": "MIN(Market[low_price])",
+            "formatString": "$#,0.00",
+            "lineageTag": "bb137489-60ca-4678-9df1-38f8f5fd9659"
+          },
+          {
+            "name": "Range 24h",
+            "expression": "[High 24h] - [Low 24h]",
+            "formatString": "$#,0.00",
+            "lineageTag": "8c0b19bf-c536-4738-bce9-012c6ec00f21"
+          },
+          {
+            "name": "Range Label",
+            "expression": "\"High \" & FORMAT([High 24h], \"$#,0\") & \" · Low \" & FORMAT([Low 24h], \"$#,0\")",
+            "lineageTag": "c9decc0d-afe8-4f50-a482-9d1463e09c1d"
+          },
+          {
+            "name": "High Help",
+            "expression": "\"24h high · 1m candles\"",
+            "lineageTag": "c762a3f7-33d6-4c2f-a9d3-423825b24078"
+          },
+          {
+            "name": "Low Help",
+            "expression": "\"24h low · 1m candles\"",
+            "lineageTag": "0a1f05c8-13bd-4877-8f0a-2a300102ee6f"
+          },
+          {
+            "name": "VWAP 24h",
+            "expression": "DIVIDE(SUMX(Market, Market[volume] * Market[close_price]), SUM(Market[volume]))",
+            "formatString": "$#,0.00",
+            "lineageTag": "2f2611f1-875d-4b59-b54a-783498f62706"
+          },
+          {
+            "name": "VWAP Help",
+            "expression": "\"volume-weighted average price\"",
+            "lineageTag": "fe728734-f479-4a46-b708-8bd08277bf28"
+          },
+          {
+            "name": "Bullish Candles",
+            "expression": "DIVIDE(COUNTROWS(FILTER(Market, Market[close_price] > Market[open_price])), COUNTROWS(Market))",
+            "formatString": "0.0%",
+            "lineageTag": "a090269a-50bb-4f4b-aff4-9fc257c21ccf"
+          },
+          {
+            "name": "Bullish Help",
+            "expression": "\"close > open · last 24h\"",
+            "lineageTag": "54eee671-9412-42b1-8311-320914eb0720"
+          },
+          {
+            "name": "Avg Confidence",
+            "expression": "CALCULATE(AVERAGE(Predictions[confidence]), Predictions[model_name] = \"direction_xgboost_classifier\")",
+            "formatString": "0.0%",
+            "lineageTag": "577b9521-adf0-4c59-a23f-4916008f79c6"
+          },
+          {
+            "name": "Predictions Text",
+            "expression": "FORMAT(COUNTROWS(FILTER(Predictions, Predictions[model_name] = \"direction_xgboost_classifier\")), \"#,0\") & \" predictions · 24h avg\"",
+            "lineageTag": "a34af933-b66a-4252-94bd-bf26847ed88f"
+          },
+          {
+            "name": "Anomaly Score Avg",
+            "expression": "AVERAGE(Anomalies[anomaly_score])",
+            "formatString": "0.000",
+            "lineageTag": "8dfdd4d8-46e6-4a77-a2d3-e732f646416e"
           }
         ],
         "partitions": [

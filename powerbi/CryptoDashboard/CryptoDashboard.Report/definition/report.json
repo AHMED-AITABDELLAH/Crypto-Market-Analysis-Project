@@ -69,5 +69,6 @@
   ],
   "settings": {
     "useEnhancedTooltips": false
-  }
+  },
+  "linguisticSchemaSyncVersion": 2
 }

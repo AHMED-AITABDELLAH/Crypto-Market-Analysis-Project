@@ -18,11 +18,11 @@
               {
                 "textRuns": [
                   {
-                    "value": "Market Data & ML Forecasts",
+                    "value": "Candles & Technical Analysis ",
                     "textStyle": {
+                      "fontWeight": "bold",
                       "fontSize": "10pt",
-                      "color": "#B8C4E0",
-                      "fontWeight": "bold"
+                      "color": "#b8c4e0"
                     }
                   }
                 ]

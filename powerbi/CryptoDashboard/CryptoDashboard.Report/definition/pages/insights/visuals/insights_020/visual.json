@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "insights_020",
   "position": {
-    "x": 720,
-    "y": 512,
+    "x": 725,
+    "y": 448,
     "z": 20000,
-    "height": 40,
-    "width": 550
+    "height": 30,
+    "width": 545
   },
   "visual": {
     "visualType": "textbox",
@@ -18,7 +18,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Market mood, last 24h (share of time)",
+                    "value": "Market Regimes · Share of Last 24h",
                     "textStyle": {
                       "fontSize": "12pt",
                       "color": "#EAF0FF",

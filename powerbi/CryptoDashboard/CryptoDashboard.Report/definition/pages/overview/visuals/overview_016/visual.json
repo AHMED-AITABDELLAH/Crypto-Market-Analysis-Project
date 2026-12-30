@@ -22,10 +22,10 @@
                       "Entity": "Market"
                     }
                   },
-                  "Property": "Volatility Level"
+                  "Property": "High Help"
                 }
               },
-              "queryRef": "Market.Volatility Level"
+              "queryRef": "Market.High Help"
             }
           ]
         }

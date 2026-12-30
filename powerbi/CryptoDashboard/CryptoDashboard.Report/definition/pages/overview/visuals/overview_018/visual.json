@@ -22,10 +22,10 @@
                       "Entity": "Market"
                     }
                   },
-                  "Property": "Regime Note"
+                  "Property": "Low Help"
                 }
               },
-              "queryRef": "Market.Regime Note"
+              "queryRef": "Market.Low Help"
             }
           ]
         }

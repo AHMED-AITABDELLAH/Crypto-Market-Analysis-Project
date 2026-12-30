@@ -3,10 +3,10 @@
   "name": "insights_015",
   "position": {
     "x": 160,
-    "y": 225,
+    "y": 196,
     "z": 15000,
-    "height": 270,
-    "width": 1110
+    "height": 244,
+    "width": 545
   },
   "visual": {
     "visualType": "lineChart",
@@ -76,7 +76,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Price swings: expected vs actual (24h, UTC)'"
+                  "Value": "'Price Swings: Expected vs Actual (24h, UTC)'"
                 }
               }
             }

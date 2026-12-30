@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "overview_020",
   "position": {
-    "x": 159,
-    "y": 383,
+    "x": 160,
+    "y": 394,
     "z": 20000,
-    "height": 114.86435739721593,
-    "width": 802.5587568792489
+    "height": 105,
+    "width": 802
   },
   "visual": {
     "visualType": "columnChart",
@@ -63,7 +63,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Volume'"
+                  "Value": "'Volume (BTC / min)'"
                 }
               }
             }

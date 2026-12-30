@@ -22,10 +22,10 @@
                       "Entity": "Market"
                     }
                   },
-                  "Property": "Volatility Forecast"
+                  "Property": "High 24h"
                 }
               },
-              "queryRef": "Market.Volatility Forecast"
+              "queryRef": "Market.High 24h"
             }
           ]
         }
@@ -40,7 +40,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D77BFF'"
+                      "Value": "'#39D98A'"
                     }
                   }
                 }
@@ -84,7 +84,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Volatility Forecast'"
+                  "Value": "'High 24h'"
                 }
               }
             }
@@ -106,7 +106,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#2A1C3D'"
+                      "Value": "'#10312C'"
                     }
                   }
                 }
@@ -137,7 +137,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D77BFF'"
+                      "Value": "'#39D98A'"
                     }
                   }
                 }

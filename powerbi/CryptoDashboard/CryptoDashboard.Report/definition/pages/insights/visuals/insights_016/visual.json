@@ -3,10 +3,10 @@
   "name": "insights_016",
   "position": {
     "x": 160,
-    "y": 512,
+    "y": 448,
     "z": 16000,
-    "height": 40,
-    "width": 550
+    "height": 30,
+    "width": 545
   },
   "visual": {
     "visualType": "textbox",
@@ -18,7 +18,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Direction forecasts, last 24h (share of time)",
+                    "value": "Direction Forecasts · Share of Last 24h",
                     "textStyle": {
                       "fontSize": "12pt",
                       "color": "#EAF0FF",

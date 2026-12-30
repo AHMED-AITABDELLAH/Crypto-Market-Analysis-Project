@@ -3,10 +3,10 @@
   "name": "insights_018",
   "position": {
     "x": 345,
-    "y": 558,
+    "y": 484,
     "z": 18000,
-    "height": 154,
-    "width": 180
+    "height": 150,
+    "width": 175
   },
   "visual": {
     "visualType": "card",
@@ -49,7 +49,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "30D"
+                  "Value": "26D"
                 }
               }
             }
